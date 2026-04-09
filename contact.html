@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contact – Le Cercle du Thé Lausanne & Nyon</title>
+  <meta name="description" content="Contactez Le Cercle du Thé. Boutiques à Lausanne et Nyon, Suisse romande. Téléphone, email et formulaire de contact." />
+  <meta name="author" content="Le Cercle du Thé Sàrl" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="canonical" href="https://www.lecercleduthe.com/contact.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Contact – Le Cercle du Thé Lausanne & Nyon" />
+  <meta property="og:description" content="Contactez-nous. Boutiques à Lausanne et Nyon, Suisse romande." />
+  <meta property="og:image" content="assets/Logo_LeCercleduThe.png" />
+  <meta property="og:locale" content="fr_CH" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Contact | Le Cercle du Thé" />
+  <meta name="twitter:description" content="Boutiques à Lausanne et Nyon. Téléphone, email et formulaire de contact." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600&family=Roboto+Condensed:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/header.css" />
+  <link rel="stylesheet" href="css/footer.css" />
+  <link rel="stylesheet" href="css/cart.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+  <link rel="stylesheet" href="css/chatbot.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+
+  <div id="site-header"></div>
+
+  <!-- Hero -->
+  <div class="page-hero">
+    <div class="container">
+      <nav class="breadcrumb"><a href="index.html">Accueil</a><span>›</span> Contact</nav>
+      <h1 class="page-hero__title">Nous Contacter</h1>
+      <p class="page-hero__subtitle">Une question sur un thé, une commande ou un partenariat ? Nous répondons dans les 24 heures.</p>
+    </div>
+  </div>
+
+  <!-- Contact -->
+  <div class="content-block">
+    <div class="container">
+      <div class="contact-grid">
+
+        <!-- Info cards -->
+        <div class="contact-info">
+
+          <div class="contact-info-item">
+            <div class="contact-info-item__icon">📍</div>
+            <div>
+              <div class="contact-info-item__title">Lausanne</div>
+              <div class="contact-info-item__text">
+                Rue Grand-Saint-Jean 1, 1003 Lausanne<br>
+                <a href="tel:+41218062828">+41 21 806 28 28</a><br>
+                <a href="mailto:lausanne@lecercleduthe.com">lausanne@lecercleduthe.com</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="contact-info-item">
+            <div class="contact-info-item__icon">📍</div>
+            <div>
+              <div class="contact-info-item__title">Nyon</div>
+              <div class="contact-info-item__text">
+                Rue Perdtemps 3b, 1260 Nyon<br>
+                <a href="tel:+41223612828">+41 22 361 28 28</a><br>
+                <a href="mailto:nyon@lecercleduthe.com">nyon@lecercleduthe.com</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="contact-info-item">
+            <div class="contact-info-item__icon">🖼️</div>
+            <div>
+              <div class="contact-info-item__title">The Gallery – Nyon</div>
+              <div class="contact-info-item__text">
+                Rue de la Gare 17, 1260 Nyon<br>
+                <a href="tel:+41223612703">+41 22 361 27 03</a><br>
+                <a href="mailto:thegallerynyon@gmail.com">thegallerynyon@gmail.com</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="contact-info-item">
+            <div class="contact-info-item__icon">🚚</div>
+            <div>
+              <div class="contact-info-item__title">Commandes en ligne</div>
+              <div class="contact-info-item__text">Livraison en 3–5 jours ouvrables. Gratuite dès CHF 80.– d'achat. Suivi de colis par e-mail.</div>
+            </div>
+          </div>
+
+          <div class="contact-info-item">
+            <div class="contact-info-item__icon">🏢</div>
+            <div>
+              <div class="contact-info-item__title">Professionnels & B2B</div>
+              <div class="contact-info-item__text">Restaurant, hôtel, entreprise ? Contactez-nous pour nos offres professionnelles et commandes en volume.</div>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Form -->
+        <div class="contact-form-wrap">
+          <div class="contact-form-title">Envoyez-nous un message</div>
+          <form onsubmit="submitContact(event)">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="firstName">Prénom *</label>
+                <input type="text" id="firstName" class="form-input" required placeholder="Jean" />
+              </div>
+              <div class="form-group">
+                <label for="lastName">Nom *</label>
+                <input type="text" id="lastName" class="form-input" required placeholder="Dupont" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="email">E-mail *</label>
+              <input type="email" id="email" class="form-input" required placeholder="jean.dupont@email.com" />
+            </div>
+            <div class="form-group">
+              <label for="phone">Téléphone</label>
+              <input type="tel" id="phone" class="form-input" placeholder="+41 XX XXX XX XX" />
+            </div>
+            <div class="form-group">
+              <label for="subject">Sujet *</label>
+              <select id="subject" class="form-select" required>
+                <option value="">Choisir un sujet…</option>
+                <option>Question sur un produit</option>
+                <option>Suivi de commande</option>
+                <option>Partenariat professionnel</option>
+                <option>Commande en volume</option>
+                <option>Autre</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="message">Message *</label>
+              <textarea id="message" class="form-textarea" required placeholder="Votre message…"></textarea>
+            </div>
+            <button type="submit" class="btn btn--primary form-submit">Envoyer le message</button>
+          </form>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <div id="site-footer"></div>
+
+  <script src="js/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/chatbot.js"></script>
+  <script>
+    function submitContact(e) {
+      e.preventDefault();
+      const btn = e.target.querySelector('button[type="submit"]');
+      btn.textContent = '✓ Message envoyé !';
+      btn.style.background = '#4a8a2c';
+      btn.disabled = true;
+      e.target.reset();
+    }
+  </script>
+</body>
+</html>

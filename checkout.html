@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Commande – Le Cercle du Thé</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600&family=Roboto+Condensed:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/header.css" />
+  <link rel="stylesheet" href="css/footer.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+  <link rel="stylesheet" href="css/checkout.css" />
+  <link rel="stylesheet" href="css/cart.css" />
+  <link rel="stylesheet" href="css/chatbot.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+
+  <div id="site-header"></div>
+
+  <div class="page-hero" style="padding:40px 0 36px;">
+    <div class="container">
+      <nav class="breadcrumb">
+        <a href="index.html">Accueil</a><span>›</span>
+        <a href="panier.html">Mon Panier</a><span>›</span>
+        Commande
+      </nav>
+      <h1 class="page-hero__title">Finaliser ma commande</h1>
+    </div>
+  </div>
+
+  <div class="container checkout-page">
+
+    <!-- Steps -->
+    <div class="checkout-steps">
+      <div class="checkout-step active" id="step-indicator-1">
+        <div class="checkout-step__num">1</div>
+        <div class="checkout-step__label">Livraison</div>
+      </div>
+      <div class="checkout-step-divider" id="divider-1"></div>
+      <div class="checkout-step" id="step-indicator-2">
+        <div class="checkout-step__num">2</div>
+        <div class="checkout-step__label">Paiement</div>
+      </div>
+      <div class="checkout-step-divider" id="divider-2"></div>
+      <div class="checkout-step" id="step-indicator-3">
+        <div class="checkout-step__num">3</div>
+        <div class="checkout-step__label">Confirmation</div>
+      </div>
+    </div>
+
+    <!-- Pro minimum order banner -->
+    <div id="proBanner" style="display:none;background:#e8f4fd;color:#31708f;border-radius:var(--radius,8px);padding:12px 16px;font-size:13px;margin-bottom:20px;text-align:center;">
+      Commande minimale recommandée : CHF 150.– pour les comptes professionnels
+    </div>
+
+    <div class="checkout-grid">
+      <!-- Left: form steps -->
+      <div id="checkoutFormArea"></div>
+
+      <!-- Right: order summary -->
+      <div class="checkout-summary" id="checkoutSummary"></div>
+    </div>
+  </div>
+
+  <div id="site-footer"></div>
+
+  <script src="js/products.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/db/supabase.js"></script>
+  <script src="js/db/catalog-loader.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/chatbot.js"></script>
+  <script>
+    const FREE_SHIPPING = 80;
+    let currentStep    = 1;
+    let appliedCoupon  = null;
+    let selectedPayment = 'card';
+
+    let COUPONS = {};
+
+    async function loadCoupons() {
+      const { data, error } = await supabaseClient
+        .from('coupons')
+        .select('code, type, value, active, uses_remaining')
+        .eq('active', true);
+      if (error) {
+        console.warn('Failed to load coupons:', error.message);
+        return;
+      }
+      COUPONS = {};
+      (data || []).forEach(c => {
+        let label = '';
+        if (c.type === 'percent')  label = '-' + c.value + '%';
+        if (c.type === 'fixed')    label = '-CHF ' + c.value + '.–';
+        if (c.type === 'shipping') label = 'Livraison offerte';
+        COUPONS[c.code] = { type: c.type, value: c.value, label };
+      });
+    }
+
+    // Validate cart items against catalog
+    function resolveItems() {
+      return Cart.getItems().map(item => {
+        if (!/^[a-zA-Z0-9-]+$/.test(item.id)) return null;
+        const p = CATALOG.products.find(x => x.id === item.id);
+        if (!p) return null;
+        const qty = Math.max(1, Math.min(99, parseInt(item.qty) || 1));
+        return { ...p, qty };
+      }).filter(Boolean);
+    }
+
+    function calcTotals(items) {
+      const subtotalBefore = items.reduce((s, i) => s + i.price * i.qty, 0);
+      // Quantity discount for pro users
+      const qtyDiscount = items.reduce((s, i) => {
+        const rate = Cart.getQtyDiscountRate(i);
+        return s + (rate > 0 ? i.price * i.qty * rate : 0);
+      }, 0);
+      const subtotal     = subtotalBefore - qtyDiscount;
+      let   discount     = 0;
+      let   discountLabel = null;
+      if (appliedCoupon) {
+        const c = COUPONS[appliedCoupon];
+        if (c.type === 'percent')  { discount = subtotal * c.value / 100; discountLabel = c.label; }
+        if (c.type === 'fixed')    { discount = Math.min(c.value, subtotal); discountLabel = c.label; }
+        if (c.type === 'shipping') { discountLabel = c.label; }
+      }
+      const afterDiscount = subtotal - discount;
+      const shipping = (appliedCoupon && COUPONS[appliedCoupon]?.type === 'shipping') || afterDiscount >= FREE_SHIPPING
+        ? 0 : 6.90;
+      const total = afterDiscount + shipping;
+      return { subtotalBefore, qtyDiscount, subtotal, discount, discountLabel, shipping, total };
+    }
+
+    function renderSummary() {
+      const items = resolveItems();
+      const { subtotalBefore, qtyDiscount, subtotal, discount, discountLabel, shipping, total } = calcTotals(items);
+      const remaining = FREE_SHIPPING - subtotal;
+
+      document.getElementById('checkoutSummary').innerHTML = `
+        <div class="checkout-summary__title">Résumé</div>
+
+        ${remaining > 0 && !(appliedCoupon && COUPONS[appliedCoupon]?.type === 'shipping') ? `
+          <div style="background:var(--green-pale,#edf5e9);border-radius:var(--radius);padding:10px 12px;font-size:12px;color:var(--green);margin-bottom:16px;">
+            🍃 Plus que <strong>CHF ${remaining.toFixed(2)}</strong> pour la livraison gratuite !
+          </div>` : ''}
+
+        <div class="checkout-summary__items">
+          ${items.map(item => {
+            const effPrice = Cart.getEffectivePrice(item);
+            const qtyRate = Cart.getQtyDiscountRate(item);
+            return `
+            <div class="checkout-summary__item">
+              <div class="checkout-summary__thumb" style="background:${item.bg || 'var(--cream)'}">
+                ${item.image ? `<img src="${item.image}" style="width:100%;height:100%;object-fit:cover;" />` : item.emoji}
+              </div>
+              <div class="checkout-summary__item-name">
+                ${item.name}
+                <small>${item.unit} × ${item.qty}${qtyRate > 0 ? ` <span style="color:var(--green);font-weight:600;">(-${Math.round(qtyRate*100)}%)</span>` : ''}</small>
+              </div>
+              <div class="checkout-summary__item-price">CHF ${(effPrice * item.qty).toFixed(2)}</div>
+            </div>`;
+          }).join('')}
+        </div>
+
+        <div class="checkout-summary__totals">
+          <div class="checkout-total-row">
+            <span>Sous-total</span>
+            <span>CHF ${subtotalBefore.toFixed(2)}</span>
+          </div>
+          ${qtyDiscount > 0 ? `
+            <div class="checkout-total-row discount-row">
+              <span>Remise quantité</span>
+              <span>−CHF ${qtyDiscount.toFixed(2)}</span>
+            </div>` : ''}
+          ${discount > 0 ? `
+            <div class="checkout-total-row discount-row">
+              <span>Réduction (${discountLabel})</span>
+              <span>−CHF ${discount.toFixed(2)}</span>
+            </div>` : ''}
+          ${discountLabel === 'Livraison offerte' ? `
+            <div class="checkout-total-row discount-row">
+              <span>Coupon : ${discountLabel}</span>
+              <span>✓</span>
+            </div>` : ''}
+          <div class="checkout-total-row">
+            <span>Livraison</span>
+            <span>${shipping === 0 ? '<span style="color:var(--green);font-weight:600;">Gratuite</span>' : `CHF ${shipping.toFixed(2)}`}</span>
+          </div>
+          <div class="checkout-total-row">
+            <span>Total</span>
+            <span>CHF ${total.toFixed(2)}</span>
+          </div>
+        </div>
+
+        <!-- Coupon -->
+        <div style="margin-top:20px;">
+          ${appliedCoupon
+            ? `<div style="background:var(--cream);border-radius:var(--radius);padding:10px 14px;font-size:13px;display:flex;justify-content:space-between;align-items:center;">
+                <span>✓ Code <strong>${appliedCoupon}</strong> appliqué</span>
+                <button onclick="removeCoupon()" style="background:none;border:none;color:#c0392b;cursor:pointer;font-size:18px;line-height:1;">✕</button>
+               </div>`
+            : `<div style="display:flex;gap:8px;">
+                <input type="text" class="form-input" id="couponCode" placeholder="Code promo" style="font-size:13px;padding:9px 12px;" />
+                <button class="btn btn--outline" onclick="applyCoupon()" style="white-space:nowrap;font-size:13px;padding:9px 14px;">Appliquer</button>
+               </div>
+               <div id="couponMsg" style="font-size:12px;margin-top:6px;"></div>`}
+        </div>
+
+        <div style="margin-top:16px;font-size:12px;color:var(--text-muted);text-align:center;">
+          🔒 Paiement sécurisé SSL
+        </div>
+      `;
+    }
+
+    function goToStep(step) {
+      currentStep = step;
+
+      // Update step indicators
+      for (let i = 1; i <= 3; i++) {
+        const el  = document.getElementById(`step-indicator-${i}`);
+        const div = document.getElementById(`divider-${i}`);
+        el.classList.toggle('active', i === step);
+        el.classList.toggle('done',   i < step);
+        if (div) div.classList.toggle('done', i < step);
+      }
+
+      if (step === 1) renderStep1();
+      if (step === 2) renderStep2();
+      if (step === 3) renderStep3();
+      renderSummary();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /* ── Step 1: Delivery address ─────────────────────────────── */
+    let _userProfile = null;
+    let _savedAddresses = [];
+
+    function loadSavedAddresses() {
+      try { return JSON.parse(localStorage.getItem('lcdthe_addresses')) || []; }
+      catch { return []; }
+    }
+
+    async function loadUserProfile() {
+      try {
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        if (!session) return null;
+        const { data } = await supabaseClient
+          .from('users')
+          .select('prenom, nom, email, address, npa, city, phone')
+          .eq('id', session.user.id)
+          .single();
+        return data;
+      } catch (e) { return null; }
+    }
+
+    window.fillFromSavedAddress = function(addrId) {
+      const addr = _savedAddresses.find(a => a.id === addrId);
+      if (!addr) return;
+      const set = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
+      set('firstName', addr.firstName);
+      set('lastName', addr.lastName);
+      set('address', addr.address);
+      set('zip', addr.npa);
+      set('city', addr.city);
+      set('phone', addr.phone);
+    };
+
+    function renderStep1() {
+      const p = _userProfile;
+      const hasProfile = p && p.address;
+      const ro = hasProfile ? 'readonly style="background:#f5f5f5;cursor:not-allowed;"' : '';
+
+      // Fallback: use default saved address for guest/non-profiled users
+      const savedAddr = (!hasProfile && _savedAddresses.length > 0)
+        ? (_savedAddresses.find(a => a.isDefault) || _savedAddresses[0])
+        : null;
+      const src = hasProfile ? p : savedAddr ? {
+        prenom: savedAddr.firstName, nom: savedAddr.lastName, email: '',
+        address: savedAddr.address, npa: savedAddr.npa, city: savedAddr.city, phone: savedAddr.phone
+      } : null;
+
+      const prefillMsg = hasProfile
+        ? '<p style="font-size:13px;color:var(--green);margin-bottom:16px;">Adresse pré-remplie depuis votre profil.</p>'
+        : savedAddr
+          ? '<p style="font-size:13px;color:var(--green);margin-bottom:16px;">Adresse pré-remplie depuis vos adresses enregistrées.</p>'
+          : '';
+
+      const addrSelector = (!hasProfile && _savedAddresses.length > 1) ? `
+        <div style="margin-bottom:16px;">
+          <label class="form-label">Choisir une adresse enregistrée</label>
+          <select class="form-input" id="addrSelect" onchange="fillFromSavedAddress(this.value)" style="cursor:pointer;">
+            ${_savedAddresses.map(a => `<option value="${escapeAttr(a.id)}" ${a.isDefault ? 'selected' : ''}>${escapeAttr(a.label || 'Adresse')} — ${escapeAttr(a.address)}, ${escapeAttr(a.npa)} ${escapeAttr(a.city)}</option>`).join('')}
+          </select>
+        </div>` : '';
+
+      document.getElementById('checkoutFormArea').innerHTML = `
+        <div class="checkout-form-card">
+          <h2>📦 Adresse de livraison</h2>
+          ${prefillMsg}
+          ${addrSelector}
+          <form id="deliveryForm" onsubmit="submitStep1(event)">
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Prénom <span>*</span></label>
+                <input type="text" class="form-input" id="firstName" placeholder="Marie" required value="${escapeAttr(src?.prenom)}" ${ro} />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Nom <span>*</span></label>
+                <input type="text" class="form-input" id="lastName" placeholder="Dupont" required value="${escapeAttr(src?.nom)}" ${ro} />
+              </div>
+            </div>
+            <div class="form-row form-row--full" style="margin-bottom:16px;">
+              <div class="form-group">
+                <label class="form-label">Email <span>*</span></label>
+                <input type="email" class="form-input" id="email" placeholder="votre@email.com" required value="${escapeAttr(src?.email)}" ${ro} />
+              </div>
+            </div>
+            <div class="form-row form-row--full" style="margin-bottom:16px;">
+              <div class="form-group">
+                <label class="form-label">Adresse <span>*</span></label>
+                <input type="text" class="form-input" id="address" placeholder="Rue du Lac 12" required value="${escapeAttr(src?.address)}" ${ro} />
+              </div>
+            </div>
+            <div class="form-row" style="margin-bottom:16px;">
+              <div class="form-group">
+                <label class="form-label">NPA <span>*</span></label>
+                <input type="text" class="form-input" id="zip" placeholder="1000" required pattern="[0-9]{4}" value="${escapeAttr(src?.npa)}" ${ro} />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Localité <span>*</span></label>
+                <input type="text" class="form-input" id="city" placeholder="Lausanne" required value="${escapeAttr(src?.city)}" ${ro} />
+              </div>
+            </div>
+            <div class="form-row form-row--full" style="margin-bottom:16px;">
+              <div class="form-group">
+                <label class="form-label">Téléphone</label>
+                <input type="tel" class="form-input" id="phone" placeholder="+41 79 000 00 00" value="${escapeAttr(src?.phone)}" ${ro} />
+              </div>
+            </div>
+
+            <!-- Billing address -->
+            <div style="margin:20px 0 16px;border-top:1px solid #eee;padding-top:16px;">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;">
+                <input type="checkbox" id="billingDifferent" onchange="toggleBillingFields()" style="accent-color:var(--green);" />
+                Adresse de facturation différente de l'adresse de livraison
+              </label>
+            </div>
+            <div id="billingFields" style="display:none;">
+              <h3 style="font-size:16px;margin-bottom:12px;color:var(--green);">Adresse de facturation</h3>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Prénom <span>*</span></label>
+                  <input type="text" class="form-input" id="billFirstName" placeholder="Marie" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Nom <span>*</span></label>
+                  <input type="text" class="form-input" id="billLastName" placeholder="Dupont" />
+                </div>
+              </div>
+              <div class="form-row form-row--full" style="margin-bottom:16px;">
+                <div class="form-group">
+                  <label class="form-label">Adresse <span>*</span></label>
+                  <input type="text" class="form-input" id="billAddress" placeholder="Rue du Commerce 5" />
+                </div>
+              </div>
+              <div class="form-row" style="margin-bottom:16px;">
+                <div class="form-group">
+                  <label class="form-label">NPA <span>*</span></label>
+                  <input type="text" class="form-input" id="billZip" placeholder="1000" pattern="[0-9]{4}" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Localité <span>*</span></label>
+                  <input type="text" class="form-input" id="billCity" placeholder="Lausanne" />
+                </div>
+              </div>
+            </div>
+
+            <div class="checkout-nav">
+              <a href="panier.html" class="btn btn--outline">← Retour au panier</a>
+              <button type="submit" class="btn btn--primary">Continuer vers le paiement →</button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    function escapeAttr(val) {
+      if (!val) return '';
+      return val.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    }
+
+    window.toggleBillingFields = function() {
+      const checked = document.getElementById('billingDifferent').checked;
+      const fields = document.getElementById('billingFields');
+      fields.style.display = checked ? 'block' : 'none';
+      // Toggle required on billing fields
+      ['billFirstName', 'billLastName', 'billAddress', 'billZip', 'billCity'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.required = checked;
+      });
+    };
+
+    window.submitStep1 = function(e) {
+      e.preventDefault();
+
+      // Pro minimum order warning
+      const oldWarn = document.getElementById('proMinOrderWarn');
+      if (oldWarn) oldWarn.remove();
+      if (window.USER_ROLE === 'pro') {
+        const items = resolveItems();
+        const { total } = calcTotals(items);
+        if (total < 150) {
+          const warn = document.createElement('div');
+          warn.id = 'proMinOrderWarn';
+          warn.style.cssText = 'background:#fdecea;color:#c0392b;border-radius:var(--radius,8px);padding:12px 16px;font-size:13px;margin-bottom:16px;';
+          warn.textContent = 'Commande minimale de CHF 150.– pour les comptes professionnels. Votre panier : CHF ' + total.toFixed(2);
+          const form = document.getElementById('deliveryForm');
+          if (form) form.parentNode.insertBefore(warn, form.nextSibling);
+        }
+      }
+
+      const delivery = {
+        firstName: document.getElementById('firstName').value,
+        lastName:  document.getElementById('lastName').value,
+        email:     document.getElementById('email').value,
+        address:   document.getElementById('address').value,
+        zip:       document.getElementById('zip').value,
+        city:      document.getElementById('city').value,
+        phone:     document.getElementById('phone').value || '',
+      };
+
+      // Billing address
+      if (document.getElementById('billingDifferent').checked) {
+        delivery.billing = {
+          firstName: document.getElementById('billFirstName').value,
+          lastName:  document.getElementById('billLastName').value,
+          address:   document.getElementById('billAddress').value,
+          zip:       document.getElementById('billZip').value,
+          city:      document.getElementById('billCity').value,
+        };
+      }
+
+      sessionStorage.setItem('checkout_delivery', JSON.stringify(delivery));
+      goToStep(2);
+    };
+
+    /* ── Step 2: Payment via Stripe Checkout ────────────────── */
+    function renderStep2() {
+      const items = resolveItems();
+      const { subtotal, discount, discountLabel, shipping, total } = calcTotals(items);
+
+      document.getElementById('checkoutFormArea').innerHTML = `
+        <div class="checkout-form-card">
+          <h2>💳 Paiement sécurisé</h2>
+
+          <div style="background:var(--cream);border-radius:var(--radius);padding:20px;margin-bottom:24px;">
+            <p style="font-size:14px;color:var(--text);margin-bottom:12px;">
+              Vous allez être redirigé vers notre page de paiement sécurisée <strong>Stripe</strong> pour finaliser votre commande.
+            </p>
+            <div style="display:flex;gap:8px;align-items:center;font-size:13px;color:var(--text-muted);">
+              <span>Moyens acceptés :</span>
+              <span style="font-size:18px;">💳</span> Visa, Mastercard, Amex
+            </div>
+          </div>
+
+          <div id="stripeError" style="display:none;background:#fdecea;color:#c0392b;border-radius:var(--radius);padding:12px;font-size:13px;margin-bottom:16px;"></div>
+
+          <div class="checkout-nav">
+            <button class="btn btn--outline" onclick="goToStep(1)">← Retour</button>
+            <button class="btn btn--primary" id="stripePayBtn" onclick="submitStep2()">
+              Payer CHF ${total.toFixed(2)} →
+            </button>
+          </div>
+
+          <p style="font-size:11px;color:var(--text-muted);margin-top:16px;text-align:center;">
+            🔒 Paiement sécurisé par Stripe · Vos données bancaires ne transitent jamais par notre site.
+          </p>
+        </div>
+      `;
+    }
+
+    window.submitStep2 = async function() {
+      const btn = document.getElementById('stripePayBtn');
+      const errDiv = document.getElementById('stripeError');
+      if (btn) { btn.disabled = true; btn.textContent = 'Redirection en cours…'; }
+      if (errDiv) errDiv.style.display = 'none';
+
+      // 1. Create order in Supabase
+      const order = await createOrder();
+      if (!order) {
+        if (errDiv) { errDiv.textContent = 'Erreur lors de la création de la commande. Veuillez réessayer.'; errDiv.style.display = 'block'; }
+        if (btn) { btn.disabled = false; btn.textContent = 'Payer →'; }
+        return;
+      }
+      sessionStorage.setItem('checkout_order_id', String(order.id));
+
+      // 2. Prepare data for Stripe
+      const items = resolveItems();
+      const { discount, shipping } = calcTotals(items);
+
+      const baseUrl = window.location.origin + window.location.pathname;
+      const payload = {
+        items: items.map(i => ({ id: i.id, qty: i.qty, usePro: window.USER_ROLE === 'pro' && !!i.price_pro })),
+        couponCode: appliedCoupon || null,
+        successUrl: baseUrl + '?success=true&order_id=' + order.id,
+        cancelUrl: baseUrl + '?canceled=true&order_id=' + order.id,
+      };
+
+      // 3. Call Netlify Function
+      try {
+        const res = await fetch('/.netlify/functions/create-checkout-session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+
+        if (!res.ok || !data.url) {
+          throw new Error(data.error || 'Erreur Stripe');
+        }
+
+        // 4. Redirect to Stripe Checkout
+        window.location.href = data.url;
+      } catch (err) {
+        console.error('Stripe checkout error:', err);
+        if (errDiv) { errDiv.textContent = 'Erreur de paiement : ' + err.message; errDiv.style.display = 'block'; }
+        if (btn) { btn.disabled = false; btn.textContent = 'Payer →'; }
+      }
+    };
+
+    /* ── Create order in Supabase ────────────────────────────── */
+    async function createOrder() {
+      const delivery = (() => {
+        try { return JSON.parse(sessionStorage.getItem('checkout_delivery')) || {}; }
+        catch { return {}; }
+      })();
+
+      const items = resolveItems();
+      const { total } = calcTotals(items);
+
+      let userId = null;
+      try {
+        const { data: { session } } = await supabaseClient.auth.getSession();
+        userId = session?.user?.id || null;
+      } catch (e) { /* guest checkout */ }
+
+      const { data: order, error: orderError } = await supabaseClient
+        .from('orders')
+        .insert({
+          user_id: userId,
+          status: 'pending',
+          total: parseFloat(total.toFixed(2)),
+          delivery_info: {
+            firstName: delivery.firstName || '',
+            lastName: delivery.lastName || '',
+            email: delivery.email || '',
+            phone: delivery.phone || '',
+            address: delivery.address || '',
+            zip: delivery.zip || '',
+            city: delivery.city || ''
+          },
+          payment_method: selectedPayment,
+          coupon_code: appliedCoupon || null
+        })
+        .select('id')
+        .single();
+
+      if (orderError) {
+        console.error('Order creation failed:', orderError.message);
+        return null;
+      }
+
+      const orderItems = items.map(item => ({
+        order_id: order.id,
+        product_id: item.id,
+        quantity: item.qty,
+        price_at_order: Cart.getEffectivePrice(item)
+      }));
+
+      const { error: itemsError } = await supabaseClient
+        .from('order_items')
+        .insert(orderItems);
+
+      if (itemsError) console.error('Order items insert failed:', itemsError.message);
+
+      items.forEach(item => Cart.trackCartEvent(item.id, 'purchase'));
+
+      return order;
+    }
+
+    /* ── Step 3: Confirmation ────────────────────────────────── */
+    function renderStep3() {
+      const delivery = (() => {
+        try { return JSON.parse(sessionStorage.getItem('checkout_delivery')) || {}; }
+        catch { return {}; }
+      })();
+
+      const orderId = sessionStorage.getItem('checkout_order_id') || ('LCD-' + Math.random().toString(36).substring(2, 8).toUpperCase());
+
+      document.getElementById('checkoutFormArea').innerHTML = `
+        <div class="checkout-form-card" style="text-align:center;">
+          <div style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,#27ae60,#2ecc71);
+                      display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 20px;
+                      box-shadow:0 8px 32px rgba(39,174,96,0.3);">✓</div>
+          <h2 style="border:none;margin-bottom:8px;">Commande confirmée !</h2>
+          <p style="color:var(--text-muted);font-size:14px;margin-bottom:28px;">
+            Merci ${delivery.firstName ? delivery.firstName : ''} ! Votre commande <strong>#${orderId}</strong> a été reçue.<br>
+            Un email de confirmation sera envoyé à <strong>${delivery.email || 'votre adresse email'}</strong>.
+          </p>
+
+          <div style="background:var(--cream);border-radius:var(--radius);padding:20px;text-align:left;margin-bottom:24px;">
+            <div style="font-weight:700;color:var(--green);margin-bottom:12px;font-size:14px;">Détails de la commande</div>
+            ${delivery.address ? `
+              <div style="font-size:13px;color:var(--text-muted);margin-bottom:8px;">
+                📦 Livraison à ${delivery.firstName} ${delivery.lastName}, ${delivery.address}, ${delivery.zip} ${delivery.city}
+              </div>` : ''}
+            <div style="font-size:13px;color:var(--text-muted);">🚚 Expédition sous 1–2 jours ouvrables · Livraison estimée : 3–5 jours</div>
+          </div>
+
+          <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+            <a href="shop.html" class="btn btn--primary">Continuer mes achats</a>
+            <a href="index.html" class="btn btn--outline">Retour à l'accueil</a>
+          </div>
+        </div>
+      `;
+
+      Cart.clear();
+      sessionStorage.removeItem('checkout_delivery');
+      sessionStorage.removeItem('checkout_order_id');
+    }
+
+    /* ── Coupon logic ────────────────────────────────────────── */
+    window.applyCoupon = function() {
+      const code = (document.getElementById('couponCode')?.value || '').trim().toUpperCase();
+      const msg  = document.getElementById('couponMsg');
+      if (!code) return;
+
+      if (COUPONS[code]) {
+        appliedCoupon = code;
+        renderSummary();
+      } else {
+        if (msg) {
+          msg.textContent = 'Code promo invalide.';
+          msg.style.color = '#c0392b';
+        }
+      }
+    };
+
+    window.removeCoupon = function() {
+      appliedCoupon = null;
+      renderSummary();
+    };
+
+    /* ── Init ─────────────────────────────────────────────────── */
+    document.addEventListener('DOMContentLoaded', async () => {
+      await CatalogLoader.ready;
+      await loadCoupons();
+
+      const params = new URLSearchParams(window.location.search);
+
+      // Return from Stripe: success
+      if (params.get('success') === 'true') {
+        const orderId = params.get('order_id');
+        if (orderId) {
+          sessionStorage.setItem('checkout_order_id', orderId);
+          // Update order status to paid
+          await supabaseClient.from('orders').update({ status: 'paid' }).eq('id', parseInt(orderId));
+        }
+        // Clean URL
+        window.history.replaceState({}, '', window.location.pathname);
+        goToStep(3);
+        return;
+      }
+
+      // Return from Stripe: canceled
+      if (params.get('canceled') === 'true') {
+        window.history.replaceState({}, '', window.location.pathname);
+        _userProfile = await loadUserProfile();
+        goToStep(2);
+        // Show cancel message
+        const formArea = document.getElementById('checkoutFormArea');
+        if (formArea) {
+          formArea.insertAdjacentHTML('afterbegin',
+            '<div style="background:#fff3cd;color:#856404;border-radius:var(--radius);padding:12px 16px;font-size:13px;margin-bottom:16px;">Paiement annulé. Vous pouvez réessayer.</div>'
+          );
+        }
+        return;
+      }
+
+      // Normal flow
+      if (Cart.getCount() === 0) {
+        window.location.href = 'panier.html';
+        return;
+      }
+      _userProfile = await loadUserProfile();
+      _savedAddresses = loadSavedAddresses();
+
+      // Show pro banner if pro user
+      if (window.USER_ROLE === 'pro') {
+        const banner = document.getElementById('proBanner');
+        if (banner) banner.style.display = 'block';
+      }
+
+      goToStep(1);
+    });
+  </script>
+</body>
+</html>

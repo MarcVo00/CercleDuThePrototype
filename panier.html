@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mon Panier – Le Cercle du Thé</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600&family=Roboto+Condensed:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/header.css" />
+  <link rel="stylesheet" href="css/cards.css" />
+  <link rel="stylesheet" href="css/footer.css" />
+  <link rel="stylesheet" href="css/cart.css" />
+  <link rel="stylesheet" href="css/checkout.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+  <link rel="stylesheet" href="css/chatbot.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+
+  <div id="site-header"></div>
+
+  <!-- Page hero -->
+  <div class="page-hero">
+    <div class="container">
+      <nav class="breadcrumb">
+        <a href="index.html">Accueil</a><span>›</span> Mon Panier
+      </nav>
+      <h1 class="page-hero__title">Mon Panier</h1>
+    </div>
+  </div>
+
+  <!-- Cart content (rendered by JS) -->
+  <div class="container cart-page">
+    <div id="cartContent"></div>
+  </div>
+
+  <div id="site-footer"></div>
+
+  <script src="js/products.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/db/supabase.js"></script>
+  <script src="js/db/catalog-loader.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/chatbot.js"></script>
+  <script>
+    /* ── Validate cart items against the static catalog ─────────
+         This prevents tampered localStorage values from reaching
+         innerHTML — only catalog-sourced data is ever rendered.   */
+    function resolveCartItems(rawItems) {
+      return rawItems.map(item => {
+        // Allow only safe, catalog-matched IDs (alphanumeric + hyphen)
+        if (!/^[a-zA-Z0-9-]+$/.test(item.id)) return null;
+        const catalogProduct = CATALOG.products.find(p => p.id === item.id);
+        if (!catalogProduct) return null;           // removed from catalog
+        const qty = Math.max(1, Math.min(99, parseInt(item.qty) || 1));
+        return { ...catalogProduct, qty };          // display data from catalog, qty from cart
+      }).filter(Boolean);
+    }
+
+    /* ── Cart page rendering ─────────────────────────────────── */
+    function renderCart() {
+      const rawItems = Cart.getItems();
+      const items    = resolveCartItems(rawItems);  // safe, catalog-validated
+      const wrapper  = document.getElementById('cartContent');
+      const FREE_SHIPPING_THRESHOLD = 80;
+
+      if (items.length === 0) {
+        wrapper.innerHTML = `
+          <div class="cart-empty">
+            <div class="cart-empty__icon">🛒</div>
+            <h2>Votre panier est vide</h2>
+            <p>Découvrez notre sélection de thés d'exception.</p>
+            <a href="shop.html" class="btn btn--primary">Voir nos produits</a>
+          </div>
+        `;
+        return;
+      }
+
+      const subtotalBefore = items.reduce((s, i) => s + i.price * i.qty, 0);
+      const qtyDiscount   = items.reduce((s, i) => {
+        const rate = Cart.getQtyDiscountRate(i);
+        return s + (rate > 0 ? i.price * i.qty * rate : 0);
+      }, 0);
+      const subtotal  = subtotalBefore - qtyDiscount;
+      const shipping  = subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : 6.90;
+      const total     = subtotal + shipping;
+      const remaining = FREE_SHIPPING_THRESHOLD - subtotal;
+
+      // Build table rows — all dynamic values come from catalog (static) or are numbers
+      const rows = items.map(item => {
+        // item.id is validated as /^[a-zA-Z0-9-]+$/ above — safe in onclick
+        // All other strings (name, unit, bg, emoji) come directly from the static catalog
+        const qtyRate = Cart.getQtyDiscountRate(item);
+        const effectivePrice = Cart.getEffectivePrice(item);
+        const qtyBadge = qtyRate > 0
+          ? `<span style="display:inline-block;background:var(--green);color:#fff;font-size:11px;padding:2px 6px;border-radius:4px;margin-left:6px;">-${Math.round(qtyRate * 100)}% quantité</span>`
+          : '';
+        return `
+        <tr id="row-${item.id}">
+          <td>
+            <div class="cart-product">
+              <div class="cart-product__thumb" style="background:${item.bg || 'var(--cream)'}">
+                ${item.emoji || '🍵'}
+              </div>
+              <div>
+                <div class="cart-product__name">${item.name}</div>
+                <div class="cart-product__unit">${item.unit}</div>
+              </div>
+            </div>
+          </td>
+          <td class="cart-price">
+            CHF ${effectivePrice.toFixed(2)}${qtyBadge}
+            ${qtyRate > 0 ? `<div style="font-size:11px;color:var(--text-muted);text-decoration:line-through;">CHF ${item.price.toFixed(2)}</div>` : ''}
+          </td>
+          <td>
+            <div class="cart-qty qty-control">
+              <button class="qty-btn" onclick="changeQty('${item.id}', ${item.qty - 1})">−</button>
+              <input class="qty-input" type="number" value="${item.qty}" min="1" max="99"
+                     onchange="changeQty('${item.id}', parseInt(this.value))" />
+              <button class="qty-btn" onclick="changeQty('${item.id}', ${item.qty + 1})">+</button>
+            </div>
+          </td>
+          <td class="cart-subtotal">CHF ${(effectivePrice * item.qty).toFixed(2)}</td>
+          <td>
+            <button class="cart-remove" onclick="removeItem('${item.id}')" title="Supprimer">✕</button>
+          </td>
+        </tr>`;
+      }).join('');
+
+      wrapper.innerHTML = `
+        <div class="cart-page__grid">
+
+          <!-- Left: product table -->
+          <div>
+            <div class="cart-table-wrap">
+              <table class="cart-table">
+                <thead>
+                  <tr>
+                    <th>Produit</th>
+                    <th>Prix</th>
+                    <th>Quantité</th>
+                    <th>Sous-total</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="cartTableBody">${rows}</tbody>
+              </table>
+            </div>
+            <div style="margin-top:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;">
+              <a href="shop.html" class="btn btn--outline">← Continuer mes achats</a>
+              <button class="btn btn--outline" onclick="clearCartConfirm()" style="border-color:#c0392b;color:#c0392b;">
+                Vider le panier
+              </button>
+            </div>
+          </div>
+
+          <!-- Right: order summary -->
+          <div class="cart-summary">
+            <div class="cart-summary__title">Résumé de commande</div>
+
+            ${remaining > 0 ? `
+              <div style="background:var(--green-pale);border-radius:var(--radius);padding:12px;font-size:13px;color:var(--green);margin-bottom:20px;">
+                🍃 Plus que <strong>CHF ${remaining.toFixed(2)}</strong> pour la livraison gratuite !
+              </div>
+            ` : `
+              <div style="background:var(--green);border-radius:var(--radius);padding:12px;font-size:13px;color:var(--white);margin-bottom:20px;">
+                ✓ Livraison gratuite offerte !
+              </div>
+            `}
+
+            <div class="cart-summary__rows">
+              <div class="summary-row">
+                <span>Sous-total</span>
+                <span id="summarySubtotal">CHF ${subtotalBefore.toFixed(2)}</span>
+              </div>
+              ${qtyDiscount > 0 ? `
+              <div class="summary-row" style="color:var(--green);">
+                <span>Remise quantité</span>
+                <span>−CHF ${qtyDiscount.toFixed(2)}</span>
+              </div>` : ''}
+              <div class="summary-row">
+                <span>Livraison</span>
+                <span>${shipping === 0 ? '<span style="color:var(--green);font-weight:600;">Gratuite</span>' : `CHF ${shipping.toFixed(2)}`}</span>
+              </div>
+              <div class="summary-row summary-row--total">
+                <span>Total</span>
+                <span id="summaryTotal">CHF ${total.toFixed(2)}</span>
+              </div>
+            </div>
+
+            <!-- Coupon code -->
+            <div class="coupon-form">
+              <input type="text" class="coupon-input" placeholder="Code promo" id="couponInput" />
+              <button class="coupon-apply" onclick="applyCoupon()">Appliquer</button>
+            </div>
+
+            <button class="btn btn--primary checkout-btn" onclick="checkout()">
+              Procéder au paiement →
+            </button>
+
+            <a href="shop.html" class="continue-link">← Continuer mes achats</a>
+
+            <div class="shipping-note">
+              🚚 Livraison en 3–5 jours ouvrables en Suisse
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Recommendations -->
+        <div style="margin-top:48px;">
+          <div style="font-family:'Playfair Display',serif;font-size:20px;color:var(--green);margin-bottom:20px;">
+            Vous aimerez aussi
+          </div>
+          <div class="products-grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr));" id="cartRecommendations"></div>
+        </div>
+      `;
+
+      // Build recommendations based on cart categories
+      renderRecommendations(items);
+    }
+
+    function renderRecommendations(cartItems) {
+      const el = document.getElementById('cartRecommendations');
+      if (!el) return;
+      const cartIds   = new Set(cartItems.map(i => i.id));
+      const cartCats  = new Set(cartItems.map(i => i.sub || i.category));
+
+      // Recommend: same categories but not in cart, + accessories if none
+      let recs = CATALOG.products.filter(p => !cartIds.has(p.id) && (cartCats.has(p.sub) || cartCats.has(p.category)));
+      // Add accessories if cart has teas
+      if (recs.length < 4) {
+        const extras = CATALOG.products.filter(p => !cartIds.has(p.id) && !recs.some(r => r.id === p.id) && p.category === 'accessoires');
+        recs = recs.concat(extras);
+      }
+      // Shuffle and limit
+      recs = recs.sort(() => 0.5 - Math.random()).slice(0, 4);
+
+      el.innerHTML = recs.map(p => `
+        <div class="product-card" onclick="window.location='produit.html?id=${p.id}'" style="cursor:pointer;">
+          <div class="product-card__image-wrap">
+            ${p.image ? `<img src="${p.image}" alt="${p.name}" loading="lazy" />` : `<div class="product-card__placeholder" style="background:${p.bg}">${p.emoji}</div>`}
+            <div class="product-card__actions-wrap">
+              <button class="quick-add" onclick="event.stopPropagation(); Cart.add(CATALOG.products.find(x=>x.id==='${p.id}'))">+ Ajouter</button>
+            </div>
+          </div>
+          <div class="product-card__body">
+            <div class="product-card__origin">${p.origin}</div>
+            <div class="product-card__name">${p.name}</div>
+            <div class="product-card__footer">
+              <div class="product-card__price">${window.USER_ROLE === 'pro' && p.price_pro ? 'CHF ' + p.price_pro.toFixed(2) + '<span class="badge-pro">Pro</span>' : 'CHF ' + p.price.toFixed(2)}<small> / ${p.unit}</small></div>
+            </div>
+          </div>
+        </div>`).join('');
+    }
+
+    /* ── Cart actions ─────────────────────────────────────────── */
+    function changeQty(id, qty) {
+      Cart.update(id, qty);
+      renderCart();
+    }
+
+    function removeItem(id) {
+      Cart.remove(id);
+      renderCart();
+    }
+
+    function clearCartConfirm() {
+      if (confirm('Vider le panier ?')) {
+        Cart.clear();
+        renderCart();
+      }
+    }
+
+    function applyCoupon() {
+      const code = document.getElementById('couponInput').value.trim();
+      if (!code) return;
+      alert(`Code promo "${code}" — fonctionnalité disponible sur la boutique en ligne.`);
+    }
+
+    function checkout() {
+      window.location.href = 'checkout.html';
+    }
+
+    /* ── Initial render + re-render when cart changes ────────── */
+    document.addEventListener('DOMContentLoaded', async () => {
+      await CatalogLoader.ready;
+      document.addEventListener('cart:updated', renderCart);
+      renderCart();
+    });
+  </script>
+</body>
+</html>

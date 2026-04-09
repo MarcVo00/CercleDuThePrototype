@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catégories — Admin Le Cercle du Thé</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600&family=Playfair+Display:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/variables.css" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <button class="admin-sidebar-toggle" id="admin-sidebar-toggle">&#9776;</button>
+  <div class="admin-layout">
+    <aside class="admin-sidebar" id="admin-sidebar"></aside>
+    <main class="admin-main">
+      <div class="admin-topbar">
+        <h1 class="admin-topbar__title">Catégories</h1>
+        <div class="admin-topbar__user">Bonjour, <strong id="admin-greeting"></strong></div>
+      </div>
+
+      <div class="admin-table-wrapper">
+        <div class="admin-table-header">
+          <span class="admin-table-title" id="catCount">Catégories</span>
+          <button class="admin-btn admin-btn--primary" onclick="openCatModal()">+ Ajouter</button>
+        </div>
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Icône</th>
+              <th>Nom</th>
+              <th>Parent</th>
+              <th>Nb produits</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="cat-tbody"></tbody>
+        </table>
+      </div>
+
+      <!-- Modal ajout/édition -->
+      <div class="admin-modal-overlay" id="catModal" style="display:none;" onclick="if(event.target===this)closeCatModal()">
+        <div class="admin-modal" style="max-width:480px;">
+          <div class="admin-modal__header">
+            <h2 class="admin-modal__title" id="catModalTitle">Ajouter une catégorie</h2>
+            <button class="admin-modal__close" onclick="closeCatModal()">&times;</button>
+          </div>
+          <div class="admin-modal__body">
+            <form id="catForm" onsubmit="saveCat(event)" style="display:flex;flex-direction:column;gap:16px;">
+              <input type="hidden" id="catId" />
+              <div class="admin-form-row">
+                <div class="admin-form-group">
+                  <label class="admin-form-label">Nom *</label>
+                  <input class="admin-form-input" id="catLabel" required placeholder="Thés noirs" />
+                </div>
+                <div class="admin-form-group" style="max-width:100px;">
+                  <label class="admin-form-label">Icône</label>
+                  <input class="admin-form-input" id="catIcon" placeholder="🍵" style="text-align:center;font-size:20px;" />
+                </div>
+              </div>
+              <div class="admin-form-group">
+                <label class="admin-form-label">Catégorie parente</label>
+                <select class="admin-form-input" id="catParent">
+                  <option value="">— Aucune (catégorie racine) —</option>
+                </select>
+              </div>
+              <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:8px;">
+                <button type="button" class="admin-btn admin-btn--outline" onclick="closeCatModal()">Annuler</button>
+                <button type="submit" class="admin-btn admin-btn--primary" id="catSaveBtn">Enregistrer</button>
+              </div>
+              <div class="auth-error" id="catError" style="margin-top:4px;"></div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="../js/products.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/db/supabase.js"></script>
+  <script src="admin-guard.js"></script>
+  <script src="admin.js"></script>
+  <script>
+    let allCategories = [];
+    let productCounts = {};
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const profile = await AdminGuard.ready;
+      if (!profile) return;
+
+      Admin.renderSidebar('categories');
+      Admin.initMobileToggle();
+      Admin.setGreeting(profile);
+
+      await loadCategories();
+    });
+
+    async function loadCategories() {
+      const [catRes, prodRes] = await Promise.all([
+        supabaseClient.from('categories').select('*').order('label'),
+        supabaseClient.from('products').select('category')
+      ]);
+
+      if (catRes.error) { console.error(catRes.error); return; }
+      allCategories = catRes.data || [];
+
+      // Count products per category slug
+      productCounts = {};
+      (prodRes.data || []).forEach(p => {
+        if (p.category) productCounts[p.category] = (productCounts[p.category] || 0) + 1;
+      });
+
+      renderCategories();
+    }
+
+    function getRootCategories() {
+      return allCategories.filter(c => !c.parent_id);
+    }
+
+    function getChildren(parentId) {
+      return allCategories.filter(c => c.parent_id === parentId);
+    }
+
+    function renderCategories() {
+      const tbody = document.getElementById('cat-tbody');
+      if (allCategories.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:40px;color:var(--text-muted);">Aucune cat&eacute;gorie</td></tr>';
+        return;
+      }
+
+      document.getElementById('catCount').textContent = allCategories.length + ' catégorie' + (allCategories.length !== 1 ? 's' : '');
+
+      const roots = getRootCategories();
+      let html = '';
+
+      roots.forEach(root => {
+        const count = productCounts[root.id] || 0;
+        html += buildRow(root, null, count);
+
+        const children = getChildren(root.id);
+        children.forEach(child => {
+          const childCount = productCounts[child.id] || 0;
+          html += buildRow(child, root, childCount);
+        });
+      });
+
+      // Orphans (parent_id set but parent doesn't exist)
+      const rootIds = new Set(roots.map(r => r.id));
+      const childIds = new Set(allCategories.filter(c => c.parent_id).map(c => c.id));
+      allCategories.filter(c => c.parent_id && !rootIds.has(c.parent_id)).forEach(orphan => {
+        html += buildRow(orphan, null, productCounts[orphan.id] || 0);
+      });
+
+      tbody.innerHTML = html;
+    }
+
+    function buildRow(cat, parent, count) {
+      const indent = parent ? 'padding-left:32px;color:var(--text-muted);' : 'font-weight:600;';
+      const parentLabel = parent ? escapeHtml(parent.label) : '—';
+      const icon = cat.icon || '';
+      const hasProducts = count > 0;
+
+      return '<tr>' +
+        '<td style="font-size:20px;text-align:center;width:50px;">' + escapeHtml(icon) + '</td>' +
+        '<td style="' + indent + '">' + (parent ? '└ ' : '') + escapeHtml(cat.label) + '</td>' +
+        '<td>' + parentLabel + '</td>' +
+        '<td style="text-align:center;">' + count + '</td>' +
+        '<td style="display:flex;gap:8px;">' +
+          '<button class="admin-btn admin-btn--outline" onclick="openEditCat(\'' + cat.id + '\')">Modifier</button>' +
+          (!hasProducts ? '<button class="admin-btn admin-btn--outline" style="color:#c62828;border-color:#c62828;" onclick="deleteCat(\'' + cat.id + '\')">Supprimer</button>' : '') +
+        '</td>' +
+      '</tr>';
+    }
+
+    function openCatModal(cat) {
+      document.getElementById('catId').value = cat ? cat.id : '';
+      document.getElementById('catLabel').value = cat ? cat.label : '';
+      document.getElementById('catIcon').value = cat ? (cat.icon || '') : '';
+      document.getElementById('catModalTitle').textContent = cat ? 'Modifier la catégorie' : 'Ajouter une catégorie';
+      document.getElementById('catError').textContent = '';
+
+      // Populate parent select (only root categories, exclude self)
+      const parentSelect = document.getElementById('catParent');
+      const roots = getRootCategories();
+      parentSelect.innerHTML = '<option value="">— Aucune (catégorie racine) —</option>' +
+        roots.filter(r => !cat || r.id !== cat.id).map(r =>
+          '<option value="' + r.id + '"' + (cat && cat.parent_id === r.id ? ' selected' : '') + '>' + escapeHtml(r.label) + '</option>'
+        ).join('');
+
+      document.getElementById('catModal').style.display = 'flex';
+    }
+
+    function openEditCat(catId) {
+      const cat = allCategories.find(c => c.id === catId);
+      if (!cat) return;
+      openCatModal(cat);
+    }
+
+    function closeCatModal() {
+      document.getElementById('catModal').style.display = 'none';
+    }
+
+    async function saveCat(e) {
+      e.preventDefault();
+      const btn = document.getElementById('catSaveBtn');
+      const errEl = document.getElementById('catError');
+      errEl.textContent = '';
+      btn.disabled = true;
+      btn.textContent = 'Enregistrement...';
+
+      const id = document.getElementById('catId').value;
+      const label = document.getElementById('catLabel').value.trim();
+      const icon = document.getElementById('catIcon').value.trim();
+      const parent_id = document.getElementById('catParent').value || null;
+
+      if (!label) {
+        errEl.textContent = 'Le nom est obligatoire.';
+        btn.disabled = false;
+        btn.textContent = 'Enregistrer';
+        return;
+      }
+
+      let error;
+      if (id) {
+        // Update
+        ({ error } = await supabaseClient.from('categories').update({ label, icon, parent_id }).eq('id', id));
+      } else {
+        // Insert — generate slug from label
+        const slug = label.toLowerCase()
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+          .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+
+        ({ error } = await supabaseClient.from('categories').insert({ id: slug, label, icon, parent_id }));
+      }
+
+      if (error) {
+        errEl.textContent = 'Erreur : ' + error.message;
+        btn.disabled = false;
+        btn.textContent = 'Enregistrer';
+        return;
+      }
+
+      closeCatModal();
+      await loadCategories();
+      btn.disabled = false;
+      btn.textContent = 'Enregistrer';
+    }
+
+    async function deleteCat(catId) {
+      const cat = allCategories.find(c => c.id === catId);
+      if (!cat) return;
+
+      // Check for children
+      const children = getChildren(catId);
+      if (children.length > 0) {
+        alert('Impossible de supprimer : cette catégorie a des sous-catégories.');
+        return;
+      }
+
+      if (!confirm('Supprimer la catégorie "' + cat.label + '" ?')) return;
+
+      const { error } = await supabaseClient.from('categories').delete().eq('id', catId);
+      if (error) {
+        alert('Erreur : ' + error.message);
+        return;
+      }
+
+      await loadCategories();
+    }
+
+    function escapeHtml(s) {
+      const d = document.createElement('div');
+      d.textContent = s;
+      return d.innerHTML;
+    }
+  </script>
+</body>
+</html>

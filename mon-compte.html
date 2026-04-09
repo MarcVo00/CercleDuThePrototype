@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mon Compte – Le Cercle du Thé</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600&family=Roboto+Condensed:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/header.css" />
+  <link rel="stylesheet" href="css/footer.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+  <link rel="stylesheet" href="css/checkout.css" />
+  <link rel="stylesheet" href="css/cart.css" />
+  <link rel="stylesheet" href="css/chatbot.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+
+  <div id="site-header"></div>
+
+  <div class="page-hero">
+    <div class="container">
+      <nav class="breadcrumb">
+        <a href="index.html">Accueil</a><span>›</span> Mon Compte
+      </nav>
+      <h1 class="page-hero__title">Mon Compte</h1>
+    </div>
+  </div>
+
+  <div class="container account-page">
+
+    <!-- ═══════════════════════════════════════════════════════
+         VUE 1 : AUTH (login / register)
+    ══════════════════════════════════════════════════════════ -->
+    <div id="view-auth" style="display:none;">
+      <div class="account-tabs">
+        <button class="account-tab-btn active" id="tab-login" onclick="switchAuthTab('login')">Connexion</button>
+        <button class="account-tab-btn" id="tab-register" onclick="switchAuthTab('register')">Créer un compte</button>
+        <button class="account-tab-btn" id="tab-register-pro" onclick="switchAuthTab('register-pro')">Espace Pro</button>
+      </div>
+
+      <!-- Panel login -->
+      <div class="account-panel active" id="panel-login">
+        <div class="auth-card">
+          <div class="auth-card__title">Bon retour !</div>
+          <div class="auth-card__subtitle">Connectez-vous pour accéder à vos commandes et favoris.</div>
+
+          <form id="form-login" onsubmit="AuthManager.handleLoginSubmit(event)">
+            <div class="form-group" style="margin-bottom:16px;">
+              <label class="form-label" for="loginEmail">Email <span aria-hidden="true">*</span></label>
+              <input type="email" class="form-input" id="loginEmail" placeholder="votre@email.com" required />
+            </div>
+            <div class="form-group" style="margin-bottom:8px;">
+              <label class="form-label" for="loginPassword">Mot de passe <span aria-hidden="true">*</span></label>
+              <input type="password" class="form-input" id="loginPassword" placeholder="••••••••" required />
+            </div>
+            <div style="text-align:right;margin-bottom:16px;">
+              <a href="#" style="font-size:12px;color:var(--green);" onclick="toggleResetSection(event)">Mot de passe oublié ?</a>
+            </div>
+
+            <!-- Section reset mot de passe (inline) -->
+            <div class="reset-section" id="reset-section">
+              <div class="form-group" style="margin-bottom:12px;">
+                <label class="form-label" for="resetEmail">Votre adresse email</label>
+                <input type="email" class="form-input" id="resetEmail" placeholder="votre@email.com" />
+              </div>
+              <button type="button" class="btn btn--secondary" style="width:100%;margin-bottom:8px;" onclick="AuthManager.handleResetSubmit()">Envoyer le lien de réinitialisation</button>
+              <div class="auth-success" id="reset-success"></div>
+              <div class="auth-error" id="reset-error"></div>
+            </div>
+
+            <div class="auth-error" id="login-error"></div>
+            <button type="submit" class="btn btn--primary" style="width:100%;margin-top:16px;">Se connecter</button>
+          </form>
+
+          <div class="auth-footer">
+            Pas encore de compte ? <a href="#" onclick="switchAuthTab('register');return false;">Créer un compte</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel register -->
+      <div class="account-panel" id="panel-register">
+        <div class="auth-card">
+          <div class="auth-card__title">Créer un compte</div>
+          <div class="auth-card__subtitle">Rejoignez Le Cercle du Thé et profitez d'avantages exclusifs.</div>
+
+          <form id="form-register" onsubmit="AuthManager.handleRegisterSubmit(event)">
+            <div class="form-row" style="margin-bottom:16px;">
+              <div class="form-group">
+                <label class="form-label" for="regFirst">Prénom <span aria-hidden="true">*</span></label>
+                <input type="text" class="form-input" id="regFirst" placeholder="Marie" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="regLast">Nom <span aria-hidden="true">*</span></label>
+                <input type="text" class="form-input" id="regLast" placeholder="Dupont" required />
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:16px;">
+              <label class="form-label" for="regEmail">Email <span aria-hidden="true">*</span></label>
+              <input type="email" class="form-input" id="regEmail" placeholder="votre@email.com" required />
+            </div>
+            <div class="form-group" style="margin-bottom:16px;">
+              <label class="form-label" for="regAddress">Adresse <span aria-hidden="true">*</span></label>
+              <input type="text" class="form-input" id="regAddress" placeholder="Rue du Lac 12" required />
+            </div>
+            <div class="form-row" style="margin-bottom:16px;">
+              <div class="form-group">
+                <label class="form-label" for="regNpa">NPA <span aria-hidden="true">*</span></label>
+                <input type="text" class="form-input" id="regNpa" placeholder="1000" required pattern="[0-9]{4}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="regCity">Localité <span aria-hidden="true">*</span></label>
+                <input type="text" class="form-input" id="regCity" placeholder="Lausanne" required />
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:16px;">
+              <label class="form-label" for="regPhone">Téléphone <span style="font-weight:normal;color:var(--text-muted);">(facultatif)</span></label>
+              <input type="tel" class="form-input" id="regPhone" placeholder="+41 79 000 00 00" />
+            </div>
+            <div class="form-group" style="margin-bottom:16px;">
+              <label class="form-label" for="regPassword">Mot de passe <span aria-hidden="true">*</span></label>
+              <input type="password" class="form-input" id="regPassword" placeholder="8 caractères minimum" minlength="8" required />
+              <ul class="pw-rules" id="pw-rules">
+                <li id="pw-rule-length">Au moins 8 caractères</li>
+                <li id="pw-rule-upper">Une lettre majuscule</li>
+                <li id="pw-rule-lower">Une lettre minuscule</li>
+                <li id="pw-rule-number">Un chiffre</li>
+              </ul>
+            </div>
+            <div class="form-group" style="margin-bottom:20px;">
+              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;">
+                <input type="checkbox" id="regCgv" required style="margin-top:3px;flex-shrink:0;accent-color:var(--green);" />
+                <span style="font-size:13px;color:var(--text-muted);line-height:1.5;">J'accepte les <a href="cgv.html" style="color:var(--green);">conditions générales</a> et la <a href="politique-confidentialite.html" style="color:var(--green);">politique de confidentialité</a>.</span>
+              </label>
+            </div>
+            <div class="auth-error" id="register-error"></div>
+            <button type="submit" class="btn btn--primary" style="width:100%;">Créer mon compte</button>
+          </form>
+
+          <div class="auth-footer">
+            Déjà un compte ? <a href="#" onclick="switchAuthTab('login');return false;">Se connecter</a>
+          </div>
+        </div>
+      </div>
+      <!-- Panel register-pro -->
+      <div class="account-panel" id="panel-register-pro">
+        <div class="auth-card">
+          <div class="auth-card__title">Compte Professionnel</div>
+          <div class="auth-card__subtitle">Inscrivez-vous en tant que professionnel pour bénéficier de tarifs préférentiels.</div>
+
+          <form id="form-register-pro" onsubmit="AuthManager.handleProRegisterSubmit(event)">
+            <div class="form-row" style="margin-bottom:16px;">
+              <div class="form-group">
+                <label class="form-label" for="proFirst">Prénom <span aria-hidden="true">*</span></label>
+                <input type="text" class="form-input" id="proFirst" placeholder="Marie" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="proLast">Nom <span aria-hidden="true">*</span></label>
+                <input type="text" class="form-input" id="proLast" placeholder="Dupont" required />
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:16px;">
+              <label class="form-label" for="proCompany">Nom de l'entreprise <span aria-hidden="true">*</span></label>
+              <input type="text" class="form-input" id="proCompany" placeholder="Ma Société Sàrl" required />
+            </div>
+            <div class="form-group" style="margin-bottom:16px;">
+              <label class="form-label" for="proIde">Numéro IDE / TVA <span aria-hidden="true">*</span></label>
+              <input type="text" class="form-input" id="proIde" placeholder="CHE-123.456.789" required />
+            </div>
+            <div class="form-group" style="margin-bottom:16px;">
+              <label class="form-label" for="proEmail">Email professionnel <span aria-hidden="true">*</span></label>
+              <input type="email" class="form-input" id="proEmail" placeholder="contact@entreprise.ch" required />
+            </div>
+            <div class="form-group" style="margin-bottom:16px;">
+              <label class="form-label" for="proAddress">Adresse <span aria-hidden="true">*</span></label>
+              <input type="text" class="form-input" id="proAddress" placeholder="Rue du Commerce 5" required />
+            </div>
+            <div class="form-row" style="margin-bottom:16px;">
+              <div class="form-group">
+                <label class="form-label" for="proNpa">NPA <span aria-hidden="true">*</span></label>
+                <input type="text" class="form-input" id="proNpa" placeholder="1000" required pattern="[0-9]{4}" />
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="proCity">Localité <span aria-hidden="true">*</span></label>
+                <input type="text" class="form-input" id="proCity" placeholder="Lausanne" required />
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:16px;">
+              <label class="form-label" for="proPhone">Téléphone <span style="font-weight:normal;color:var(--text-muted);">(facultatif)</span></label>
+              <input type="tel" class="form-input" id="proPhone" placeholder="+41 21 000 00 00" />
+            </div>
+            <div class="form-group" style="margin-bottom:16px;">
+              <label class="form-label" for="proPassword">Mot de passe <span aria-hidden="true">*</span></label>
+              <input type="password" class="form-input" id="proPassword" placeholder="8 caractères minimum" minlength="8" required />
+              <ul class="pw-rules" id="pw-rules-pro">
+                <li id="pw-rule-length-pro">Au moins 8 caractères</li>
+                <li id="pw-rule-upper-pro">Une lettre majuscule</li>
+                <li id="pw-rule-lower-pro">Une lettre minuscule</li>
+                <li id="pw-rule-number-pro">Un chiffre</li>
+              </ul>
+            </div>
+            <div class="form-group" style="margin-bottom:20px;">
+              <label style="display:flex;align-items:flex-start;gap:8px;cursor:pointer;">
+                <input type="checkbox" id="proCgv" required style="margin-top:3px;flex-shrink:0;accent-color:var(--green);" />
+                <span style="font-size:13px;color:var(--text-muted);line-height:1.5;">J'accepte les <a href="cgv.html" style="color:var(--green);">conditions générales</a> et la <a href="politique-confidentialite.html" style="color:var(--green);">politique de confidentialité</a>.</span>
+              </label>
+            </div>
+            <div class="auth-error" id="register-pro-error"></div>
+            <button type="submit" class="btn btn--primary" style="width:100%;">Soumettre ma demande</button>
+          </form>
+
+          <div class="auth-footer">
+            Déjà un compte ? <a href="#" onclick="switchAuthTab('login');return false;">Se connecter</a>
+          </div>
+        </div>
+      </div>
+    </div><!-- /view-auth -->
+
+    <!-- ═══════════════════════════════════════════════════════
+         VUE 2 : CONFIRMATION EMAIL
+    ══════════════════════════════════════════════════════════ -->
+    <div id="view-confirm" style="display:none;">
+      <div class="confirm-card">
+        <div class="confirm-card__icon">📧</div>
+        <div class="confirm-card__title">Vérifiez votre boîte mail</div>
+        <p class="confirm-card__text">
+          Un email de confirmation a été envoyé à<br>
+          <span class="confirm-card__email" id="confirm-email-display"></span><br><br>
+          Cliquez sur le lien dans l'email pour activer votre compte.
+        </p>
+        <button class="btn btn--secondary" style="margin-bottom:12px;" onclick="AuthManager.handleResendConfirmation()">Renvoyer l'email</button>
+        <div class="auth-success" id="resend-success" style="margin-bottom:12px;"></div>
+        <br>
+        <a href="#" style="font-size:13px;color:var(--text-muted);" onclick="AuthManager.switchView('auth');return false;">Utiliser une autre adresse</a>
+      </div>
+    </div><!-- /view-confirm -->
+
+    <!-- ═══════════════════════════════════════════════════════
+         VUE 3 : DASHBOARD (connecté)
+    ══════════════════════════════════════════════════════════ -->
+    <div id="view-dashboard" style="display:none;">
+
+      <div class="dashboard-header">
+        <div>
+          <span class="dashboard-header__greeting" id="dashboard-greeting">Bonjour !</span>
+          <span class="dashboard-header__role" id="dashboard-role-badge"></span>
+        </div>
+        <button class="btn btn--secondary" onclick="AuthManager.logout()">Se déconnecter</button>
+      </div>
+
+      <div id="pro-status-banner"></div>
+
+      <div class="dashboard-tabs">
+        <button class="dashboard-tab-btn active" id="dtab-info" onclick="switchDashTab('info')">Mes informations</button>
+        <button class="dashboard-tab-btn" id="dtab-addresses" onclick="switchDashTab('addresses')">Mes adresses</button>
+        <button class="dashboard-tab-btn" id="dtab-orders" onclick="switchDashTab('orders')">Mes commandes</button>
+      </div>
+
+      <!-- Panel : Mes informations -->
+      <div class="dashboard-panel active" id="dpanel-info">
+        <div class="info-card">
+          <div class="info-row">
+            <span class="info-label">Prénom</span>
+            <span class="info-value" id="info-firstname">—</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Nom</span>
+            <span class="info-value" id="info-lastname">—</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Email</span>
+            <span class="info-value" id="info-email">—</span>
+          </div>
+          <div class="info-row">
+            <span class="info-label">Rôle</span>
+            <span class="info-value" id="info-role">—</span>
+          </div>
+          <button class="btn btn--secondary" onclick="AuthManager.handleChangePasswordRequest()">Changer mon mot de passe</button>
+          <div class="auth-success" id="change-pw-success" style="margin-top:12px;"></div>
+          <div class="auth-error" id="change-pw-error" style="margin-top:12px;"></div>
+          <!-- Lien admin (visible uniquement pour manager/admin) -->
+          <div class="admin-link-section" id="admin-link-section" style="display:none;">
+            <span aria-hidden="true">🔒</span> Accès backoffice : <a href="admin/index.html" style="color:var(--role-admin);font-weight:600;">Ouvrir le backoffice</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Panel : Mes adresses -->
+      <div class="dashboard-panel" id="dpanel-addresses">
+        <div id="addresses-container"></div>
+      </div>
+
+      <!-- Panel : Mes commandes -->
+      <div class="dashboard-panel" id="dpanel-orders">
+        <div id="orders-container">
+          <div class="orders-empty">
+            <div class="orders-empty__icon">📦</div>
+            Chargement de vos commandes…
+          </div>
+        </div>
+        <a href="mes-commandes.html" class="btn btn--outline" style="margin-top:16px;">Voir toutes mes commandes →</a>
+      </div>
+
+    </div><!-- /view-dashboard -->
+
+  </div>
+
+  <div id="site-footer"></div>
+
+  <script src="js/products.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/db/supabase.js"></script>
+  <script src="js/db/catalog-loader.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/chatbot.js"></script>
+  <script src="js/auth.js"></script>
+  <script>
+    // Utilitaires UI (pas de logique auth ici)
+    function switchAuthTab(tab) {
+      document.querySelectorAll('.account-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('#view-auth .account-tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('panel-' + tab).classList.add('active');
+      document.getElementById('tab-' + tab).classList.add('active');
+    }
+    function switchDashTab(tab) {
+      document.querySelectorAll('.dashboard-panel').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.dashboard-tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById('dpanel-' + tab).classList.add('active');
+      document.getElementById('dtab-' + tab).classList.add('active');
+      if (tab === 'addresses') renderAddresses();
+    }
+    function toggleResetSection(e) {
+      e.preventDefault();
+      const s = document.getElementById('reset-section');
+      s.classList.toggle('visible');
+    }
+
+    /* ═══════════════════════════════════════════════════════════
+       ADDRESSES CRUD — localStorage (lcdthe_addresses)
+    ═══════════════════════════════════════════════════════════ */
+    const ADDR_KEY = 'lcdthe_addresses';
+    const ADDR_MAX = 5;
+
+    function loadAddresses() {
+      try { return JSON.parse(localStorage.getItem(ADDR_KEY)) || []; }
+      catch { return []; }
+    }
+    function saveAddresses(arr) {
+      localStorage.setItem(ADDR_KEY, JSON.stringify(arr));
+    }
+
+    function renderAddresses() {
+      const container = document.getElementById('addresses-container');
+      if (!container) return;
+      const addresses = loadAddresses();
+
+      if (addresses.length === 0) {
+        container.innerHTML = `
+          <div class="orders-empty">
+            <div class="orders-empty__icon">📍</div>
+            Aucune adresse enregistrée.
+          </div>
+          <div style="text-align:center;margin-top:16px;">
+            <button class="btn btn--primary" onclick="showAddressForm()">+ Ajouter une adresse</button>
+          </div>`;
+        return;
+      }
+
+      const cards = addresses.map(a => {
+        const defaultBadge = a.isDefault
+          ? '<span style="display:inline-block;background:var(--green);color:#fff;font-size:11px;font-weight:700;padding:2px 10px;border-radius:20px;margin-left:8px;">Par défaut</span>'
+          : '';
+        return `
+          <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);padding:20px 24px;${a.isDefault ? 'border-left:3px solid var(--green);' : ''}">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;flex-wrap:wrap;gap:8px;">
+              <div style="font-weight:600;font-size:15px;color:var(--text);">${escapeHtml(a.label || 'Adresse')}${defaultBadge}</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                ${!a.isDefault ? '<button class="btn btn--secondary" style="font-size:11px;padding:4px 12px;" onclick="setDefaultAddress(\'' + a.id + '\')">Par défaut</button>' : ''}
+                <button class="btn btn--outline" style="font-size:11px;padding:4px 12px;" onclick="showAddressForm('${a.id}')">Modifier</button>
+                <button class="btn btn--outline" style="font-size:11px;padding:4px 12px;color:#c0392b;border-color:#c0392b;" onclick="deleteAddress('${a.id}')">Supprimer</button>
+              </div>
+            </div>
+            <div style="font-size:14px;color:var(--text-muted);line-height:1.6;">
+              ${escapeHtml(a.firstName)} ${escapeHtml(a.lastName)}<br>
+              ${escapeHtml(a.address)}<br>
+              ${escapeHtml(a.npa)} ${escapeHtml(a.city)}
+              ${a.phone ? '<br>' + escapeHtml(a.phone) : ''}
+            </div>
+          </div>`;
+      }).join('');
+
+      container.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px;">
+          <div style="font-size:13px;color:var(--text-muted);">${addresses.length} / ${ADDR_MAX} adresses</div>
+          ${addresses.length < ADDR_MAX ? '<button class="btn btn--primary" style="font-size:13px;" onclick="showAddressForm()">+ Ajouter une adresse</button>' : ''}
+        </div>
+        <div style="display:flex;flex-direction:column;gap:12px;">${cards}</div>`;
+    }
+
+    function showAddressForm(editId) {
+      const container = document.getElementById('addresses-container');
+      if (!container) return;
+      const addresses = loadAddresses();
+      const existing = editId ? addresses.find(a => a.id === editId) : null;
+      const title = existing ? 'Modifier l\'adresse' : 'Nouvelle adresse';
+      const v = (val) => escapeHtml(val || '');
+
+      container.innerHTML = `
+        <div style="background:var(--white);border:1px solid var(--border);border-radius:var(--radius-lg);padding:32px;max-width:540px;">
+          <h3 style="font-family:'Playfair Display',serif;font-size:20px;color:var(--green);margin-bottom:20px;">${title}</h3>
+          <form id="addressForm" onsubmit="submitAddressForm(event, '${editId || ''}')">
+            <div class="form-group" style="margin-bottom:16px;">
+              <label class="form-label">Libellé <span style="font-weight:normal;color:var(--text-muted);">(ex: Maison, Bureau)</span></label>
+              <input type="text" class="form-input" id="addrLabel" placeholder="Maison" value="${v(existing?.label)}" required />
+            </div>
+            <div class="form-row" style="margin-bottom:16px;">
+              <div class="form-group">
+                <label class="form-label">Prénom <span aria-hidden="true">*</span></label>
+                <input type="text" class="form-input" id="addrFirstName" placeholder="Marie" value="${v(existing?.firstName)}" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Nom <span aria-hidden="true">*</span></label>
+                <input type="text" class="form-input" id="addrLastName" placeholder="Dupont" value="${v(existing?.lastName)}" required />
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:16px;">
+              <label class="form-label">Adresse <span aria-hidden="true">*</span></label>
+              <input type="text" class="form-input" id="addrAddress" placeholder="Rue du Lac 12" value="${v(existing?.address)}" required />
+            </div>
+            <div class="form-row" style="margin-bottom:16px;">
+              <div class="form-group">
+                <label class="form-label">NPA <span aria-hidden="true">*</span></label>
+                <input type="text" class="form-input" id="addrNpa" placeholder="1000" pattern="[0-9]{4}" value="${v(existing?.npa)}" required />
+              </div>
+              <div class="form-group">
+                <label class="form-label">Localité <span aria-hidden="true">*</span></label>
+                <input type="text" class="form-input" id="addrCity" placeholder="Lausanne" value="${v(existing?.city)}" required />
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:16px;">
+              <label class="form-label">Téléphone <span style="font-weight:normal;color:var(--text-muted);">(facultatif)</span></label>
+              <input type="tel" class="form-input" id="addrPhone" placeholder="+41 79 000 00 00" value="${v(existing?.phone)}" />
+            </div>
+            <div style="margin-bottom:20px;">
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:14px;">
+                <input type="checkbox" id="addrDefault" style="accent-color:var(--green);" ${existing?.isDefault ? 'checked' : ''} />
+                Adresse par défaut
+              </label>
+            </div>
+            <div style="display:flex;gap:12px;">
+              <button type="submit" class="btn btn--primary">Enregistrer</button>
+              <button type="button" class="btn btn--outline" onclick="renderAddresses()">Annuler</button>
+            </div>
+          </form>
+        </div>`;
+    }
+
+    window.submitAddressForm = function(e, editId) {
+      e.preventDefault();
+      const addresses = loadAddresses();
+      const isDefault = document.getElementById('addrDefault').checked;
+
+      const entry = {
+        id: editId || Date.now().toString(36),
+        label: document.getElementById('addrLabel').value.trim(),
+        firstName: document.getElementById('addrFirstName').value.trim(),
+        lastName: document.getElementById('addrLastName').value.trim(),
+        address: document.getElementById('addrAddress').value.trim(),
+        npa: document.getElementById('addrNpa').value.trim(),
+        city: document.getElementById('addrCity').value.trim(),
+        phone: (document.getElementById('addrPhone').value || '').trim(),
+        isDefault: isDefault
+      };
+
+      // If setting as default, unset others
+      if (isDefault) {
+        addresses.forEach(a => a.isDefault = false);
+      }
+
+      if (editId) {
+        const idx = addresses.findIndex(a => a.id === editId);
+        if (idx !== -1) addresses[idx] = entry;
+      } else {
+        if (addresses.length >= ADDR_MAX) return;
+        // First address is default by default
+        if (addresses.length === 0) entry.isDefault = true;
+        addresses.push(entry);
+      }
+
+      saveAddresses(addresses);
+      renderAddresses();
+    };
+
+    window.deleteAddress = function(id) {
+      if (!confirm('Supprimer cette adresse ?')) return;
+      let addresses = loadAddresses().filter(a => a.id !== id);
+      // If deleted address was default, make first one default
+      if (addresses.length > 0 && !addresses.some(a => a.isDefault)) {
+        addresses[0].isDefault = true;
+      }
+      saveAddresses(addresses);
+      renderAddresses();
+    };
+
+    window.setDefaultAddress = function(id) {
+      const addresses = loadAddresses();
+      addresses.forEach(a => a.isDefault = (a.id === id));
+      saveAddresses(addresses);
+      renderAddresses();
+    };
+
+    window.showAddressForm = showAddressForm;
+  </script>
+</body>
+</html>

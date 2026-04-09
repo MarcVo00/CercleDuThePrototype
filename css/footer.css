@@ -1,0 +1,190 @@
+/* =============================================================
+   FOOTER & COOKIE BANNER
+   Site footer and the GDPR cookie consent bar.
+   ============================================================= */
+
+
+/* ---------------------------------------------------------------
+   FOOTER
+--------------------------------------------------------------- */
+.footer {
+  background: #0f0f0f;
+  color: rgba(255, 255, 255, 0.7);
+  padding: 80px 0 0;
+  position: relative;
+}
+/* Subtle top accent line */
+.footer::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent 0%, var(--gold) 30%, var(--gold-light) 50%, var(--gold) 70%, transparent 100%);
+  opacity: 0.3;
+}
+
+/* Four-column grid: brand info, navigation, categories, contact */
+.footer__grid {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr 1fr 1fr;
+  gap: 48px;
+  margin-bottom: 64px;
+}
+
+/* --- Brand column --- */
+.footer__logo {
+  display: block;
+  height: 44px;
+  width: auto;
+  filter: brightness(0) invert(1);
+  opacity: 0.9;
+  margin-bottom: 20px;
+}
+
+.footer__tagline {
+  font-size: 14px;
+  line-height: 1.8;
+  margin-bottom: 24px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.footer__social { display: flex; gap: 12px; }
+
+.social-link {
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 10px;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 14px;
+  transition: all 0.3s ease;
+}
+.social-link:hover {
+  border-color: var(--gold-light);
+  color: var(--gold-light);
+  background: rgba(201, 168, 76, 0.12);
+  transform: translateY(-2px);
+}
+
+/* --- Link columns (navigation and categories) --- */
+.footer__col-title {
+  font-family: 'Roboto Condensed', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: var(--white);
+  margin-bottom: 20px;
+}
+
+.footer__links {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.footer__links a {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.55);
+  transition: color var(--transition);
+}
+.footer__links a:hover { color: var(--gold-light); }
+
+/* --- Contact column --- */
+.footer__contact { display: flex; flex-direction: column; gap: 14px; }
+
+.footer__contact-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.55);
+  line-height: 1.6;
+}
+.footer__contact-item svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--gold);
+}
+.footer__contact-item a { color: inherit; transition: color var(--transition); }
+.footer__contact-item a:hover { color: var(--gold-light); }
+
+/* --- Bottom bar (copyright + legal links) --- */
+.footer__bottom {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 24px 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.35);
+}
+
+.footer__bottom-links { display: flex; gap: 24px; }
+.footer__bottom-links a {
+  color: rgba(255, 255, 255, 0.35);
+  transition: color var(--transition);
+}
+.footer__bottom-links a:hover { color: var(--gold-light); }
+
+
+/* ---------------------------------------------------------------
+   COOKIE CONSENT BANNER
+   Fixed to the bottom of the viewport.
+   Shown via JS; hidden by default.
+--------------------------------------------------------------- */
+.cookie-banner {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 9998;
+  background: #1a1a1a;
+  color: rgba(255, 255, 255, 0.85);
+  padding: 20px 0;
+  display: none;             /* shown by JS when no consent is stored */
+}
+.cookie-banner.visible { display: block; }
+
+.cookie-banner__inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.cookie-banner__text { font-size: 14px; flex: 1; min-width: 200px; }
+.cookie-banner__text a { color: var(--gold-light); text-decoration: underline; }
+
+.cookie-banner__actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+.cookie-btn {
+  padding: 10px 20px;
+  border-radius: 50px;
+  font-family: 'Roboto Condensed', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  border: none;
+  transition: all 0.25s ease;
+}
+.cookie-btn--accept { background: var(--green); color: var(--white); }
+.cookie-btn--accept:hover { background: var(--green-light); }
+.cookie-btn--decline {
+  background: transparent;
+  color: rgba(255, 255, 255, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+.cookie-btn--decline:hover {
+  color: var(--white);
+  border-color: rgba(255, 255, 255, 0.5);
+}
+
+/* ── Dark mode footer overrides ──────────────────────────── */
+html.dark .footer { background: #0e0e0e; }
+html.dark .footer__bottom { border-top-color: #2a2a2a; }

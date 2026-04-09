@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — Admin Le Cercle du Thé</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600&family=Playfair+Display:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/variables.css" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <button class="admin-sidebar-toggle" id="admin-sidebar-toggle">☰</button>
+  <div class="admin-layout">
+    <aside class="admin-sidebar" id="admin-sidebar"></aside>
+    <main class="admin-main">
+      <div class="admin-topbar">
+        <h1 class="admin-topbar__title">Dashboard</h1>
+        <div class="admin-topbar__user">Bonjour, <strong id="admin-greeting"></strong></div>
+      </div>
+
+      <div class="admin-stats" id="stats-cards">
+        <div class="admin-stat-card"><div class="admin-stat-card__label">Chargement...</div></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;">
+        <div class="admin-table-wrapper">
+          <div class="admin-table-header"><span class="admin-table-title">Top 10 — Ajouts au panier (30j)</span></div>
+          <table class="admin-table">
+            <thead><tr><th>Produit</th><th style="text-align:right;">Ajouts</th></tr></thead>
+            <tbody id="top-cart-adds"></tbody>
+          </table>
+        </div>
+        <div class="admin-table-wrapper">
+          <div class="admin-table-header"><span class="admin-table-title">Top 10 — Produits achetés (30j)</span></div>
+          <table class="admin-table">
+            <thead><tr><th>Produit</th><th style="text-align:right;">Achats</th></tr></thead>
+            <tbody id="top-purchases"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="../js/products.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/db/supabase.js"></script>
+  <script src="admin-guard.js"></script>
+  <script src="admin.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      const user = await AdminGuard.ready;
+      if (!user) return;
+
+      Admin.renderSidebar('dashboard');
+      Admin.initMobileToggle();
+      Admin.setGreeting(user);
+
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
+      const days7 = new Date(now - 7 * 86400000).toISOString();
+      const days30 = new Date(now - 30 * 86400000).toISOString();
+
+      // Fetch orders
+      const { data: orders30 } = await supabaseClient
+        .from('orders')
+        .select('total, created_at')
+        .gte('created_at', days30)
+        .neq('status', 'cancelled');
+
+      const orders = orders30 || [];
+      const caToday = orders.filter(o => o.created_at >= today).reduce((s, o) => s + (parseFloat(o.total) || 0), 0);
+      const ca7 = orders.filter(o => o.created_at >= days7).reduce((s, o) => s + (parseFloat(o.total) || 0), 0);
+      const ca30 = orders.reduce((s, o) => s + (parseFloat(o.total) || 0), 0);
+      const nbOrders = orders.length;
+      const avgCart = nbOrders > 0 ? ca30 / nbOrders : 0;
+
+      document.getElementById('stats-cards').innerHTML = `
+        <div class="admin-stat-card">
+          <div class="admin-stat-card__label">CA aujourd'hui</div>
+          <div class="admin-stat-card__value">${Admin.formatCHF(caToday)}</div>
+        </div>
+        <div class="admin-stat-card">
+          <div class="admin-stat-card__label">CA 7 derniers jours</div>
+          <div class="admin-stat-card__value">${Admin.formatCHF(ca7)}</div>
+        </div>
+        <div class="admin-stat-card">
+          <div class="admin-stat-card__label">CA 30 jours</div>
+          <div class="admin-stat-card__value">${Admin.formatCHF(ca30)}</div>
+        </div>
+        <div class="admin-stat-card">
+          <div class="admin-stat-card__label">Commandes (30j)</div>
+          <div class="admin-stat-card__value">${nbOrders}</div>
+        </div>
+        <div class="admin-stat-card">
+          <div class="admin-stat-card__label">Panier moyen (30j)</div>
+          <div class="admin-stat-card__value">${Admin.formatCHF(avgCart)}</div>
+        </div>
+      `;
+
+      // Pro pending requests
+      const { data: proPendingData } = await supabaseClient
+        .from('users')
+        .select('id')
+        .eq('pro_requested', true)
+        .eq('role', 'client');
+
+      const proPendingCount = (proPendingData || []).length;
+
+      document.getElementById('stats-cards').insertAdjacentHTML('beforeend', `
+        <a href="utilisateurs.html?filter=pro_pending" class="admin-stat-card" style="text-decoration:none;cursor:pointer;border:2px solid #f57f17;background:#fff8e1;">
+          <div class="admin-stat-card__label" style="color:#f57f17;font-weight:600;">Demandes pro en attente</div>
+          <div class="admin-stat-card__value" style="color:#f57f17;">${proPendingCount}</div>
+        </a>
+      `);
+
+      // Stock alerts
+      const { data: lowStockData } = await supabaseClient
+        .from('products')
+        .select('id')
+        .eq('active', true)
+        .lt('stock', 10)
+        .not('stock', 'is', null);
+
+      const lowStockCount = (lowStockData || []).length;
+      if (lowStockCount > 0) {
+        document.getElementById('stats-cards').insertAdjacentHTML('beforeend', `
+          <a href="produits.html" class="admin-stat-card" style="text-decoration:none;cursor:pointer;border:2px solid #c62828;background:#fce4ec;">
+            <div class="admin-stat-card__label" style="color:#c62828;font-weight:600;">Stock bas / rupture</div>
+            <div class="admin-stat-card__value" style="color:#c62828;">${lowStockCount}</div>
+          </a>
+        `);
+      }
+
+      // Product name lookup
+      const { data: products } = await supabaseClient.from('products').select('id, name');
+      const productMap = {};
+      (products || []).forEach(p => { productMap[p.id] = p.name; });
+
+      // Top cart adds (client-side aggregation)
+      const { data: rawAdds } = await supabaseClient
+        .from('cart_events')
+        .select('product_id')
+        .eq('event_type', 'add_to_cart')
+        .gte('created_at', days30);
+      renderTopTable('top-cart-adds', countByProduct(rawAdds), productMap);
+
+      // Top purchases
+      const { data: rawPurchases } = await supabaseClient
+        .from('cart_events')
+        .select('product_id')
+        .eq('event_type', 'purchase')
+        .gte('created_at', days30);
+      renderTopTable('top-purchases', countByProduct(rawPurchases), productMap);
+    });
+
+    function countByProduct(rows) {
+      const counts = {};
+      (rows || []).forEach(r => { counts[r.product_id] = (counts[r.product_id] || 0) + 1; });
+      return Object.entries(counts)
+        .map(([product_id, count]) => ({ product_id, count }))
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 10);
+    }
+
+    function renderTopTable(tbodyId, data, productMap) {
+      const tbody = document.getElementById(tbodyId);
+      if (!data || data.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="2" style="text-align:center;color:var(--text-muted);padding:20px;">Aucune donnée</td></tr>';
+        return;
+      }
+      tbody.innerHTML = data.map(row => `
+        <tr>
+          <td>${productMap[row.product_id] || row.product_id}</td>
+          <td style="text-align:right;font-weight:600;">${row.count}</td>
+        </tr>
+      `).join('');
+    }
+  </script>
+</body>
+</html>

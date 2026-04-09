@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Produit – Le Cercle du Thé</title>
+  <meta name="author" content="Le Cercle du Thé Sàrl" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600&family=Roboto+Condensed:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/header.css" />
+  <link rel="stylesheet" href="css/cards.css" />
+  <link rel="stylesheet" href="css/footer.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+  <link rel="stylesheet" href="css/checkout.css" />
+  <link rel="stylesheet" href="css/cart.css" />
+  <link rel="stylesheet" href="css/chatbot.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+
+  <style>
+    /* Reviews section */
+    .reviews-section { margin-top: 48px; padding-top: 40px; border-top: 1px solid #eee; }
+    .reviews-section__header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; flex-wrap: wrap; }
+    .reviews-section__title { font-family: 'Playfair Display', serif; font-size: 24px; font-weight: 600; color: var(--green); margin: 0; }
+    .reviews-section__avg { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-muted, #888); }
+    .reviews-section__avg .stars { color: var(--gold); font-size: 18px; letter-spacing: 1px; }
+    .review-card { background: var(--cream); border: 1px solid var(--cream-dark, #efe9dc); border-radius: var(--radius-lg, 14px); padding: 20px 24px; margin-bottom: 16px; }
+    .review-card__header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px; }
+    .review-card__author { font-weight: 600; font-size: 14px; color: var(--text, #333); }
+    .review-card__date { font-size: 12px; color: var(--text-muted, #888); }
+    .review-card__stars { color: var(--gold); font-size: 16px; letter-spacing: 1px; margin-bottom: 8px; }
+    .review-card__text { font-size: 14px; line-height: 1.6; color: var(--text, #333); }
+    .review-form { background: var(--cream); border-radius: var(--radius-lg, 14px); padding: 24px; margin-top: 24px; display: none; }
+    .review-form__stars { display: flex; gap: 4px; margin-bottom: 16px; }
+    .review-form__star { font-size: 28px; cursor: pointer; color: #ddd; transition: color 0.15s; background: none; border: none; padding: 0; line-height: 1; }
+    .review-form__star.active, .review-form__star:hover { color: var(--gold); }
+    .review-form textarea { width: 100%; min-height: 100px; padding: 12px; border: 1px solid var(--cream-dark, #efe9dc); border-radius: var(--radius, 6px); font-family: inherit; font-size: 14px; resize: vertical; box-sizing: border-box; }
+    .review-form textarea:focus { outline: none; border-color: var(--green); }
+    .review-toast { position: fixed; bottom: 24px; right: 24px; background: var(--green); color: #fff; padding: 14px 24px; border-radius: var(--radius-lg, 14px); font-size: 14px; font-weight: 500; z-index: 9999; animation: reviewToastIn 0.3s ease; }
+    @keyframes reviewToastIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Reviews responsive */
+    @media (max-width: 480px) {
+      .reviews-section { margin-top: 32px; padding-top: 24px; }
+      .reviews-section__title { font-size: 20px; }
+      .review-card { padding: 16px; }
+      .review-form { padding: 16px; }
+      .review-form__star { font-size: 32px; min-width: 44px; min-height: 44px; display: flex; align-items: center; justify-content: center; }
+      .review-form textarea { font-size: 16px; }
+      .review-toast { left: 16px; right: 16px; bottom: 16px; text-align: center; }
+    }
+    /* Reviews dark mode */
+    html.dark .review-card { background: #1e1e1e; border-color: #3a3530; }
+    html.dark .review-form { background: #1e1e1e; }
+    html.dark .review-form textarea { background: #2a2a2a; border-color: #3a3530; color: var(--text); }
+  </style>
+
+  <div id="site-header"></div>
+
+  <div id="productDetailWrap"></div>
+
+  <div id="site-footer"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/db/supabase.js"></script>
+  <script src="js/products.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/chatbot.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const rawId  = params.get('id') || '';
+
+        if (!rawId) {
+          window.location.href = '404.html';
+          return;
+        }
+
+        // --- NOUVEAU : AFFICHAGE DU CHARGEMENT AVANT LA REQUÊTE ---
+        let wrap2 = document.getElementById('productDetailWrap');
+        if (!wrap2) {
+          wrap2 = document.createElement('div');
+          wrap2.id = 'productDetailWrap';
+          const footer = document.getElementById('site-footer');
+          if (footer) document.body.insertBefore(wrap2, footer);
+          else document.body.appendChild(wrap2);
+        }
+        
+        // On injecte un petit message de chargement (vous pourrez le styliser avec votre CSS d'animation shimmer plus tard)
+        wrap2.innerHTML = `
+          <div class="container" style="padding: 120px 0; text-align: center; color: var(--text-muted, #666);">
+            <div style="font-size: 40px; margin-bottom: 16px; animation: pulse 1.5s infinite;">⏳</div>
+            <p style="font-size: 18px; font-weight: 300;">Infusion des données en cours...</p>
+          </div>
+        `;
+        // -----------------------------------------------------------
+
+        // 1. Récupération du produit (Obligatoire en premier)
+        const { data: p, error: productError } = await supabaseClient
+          .from('products')
+          .select('*')
+          .eq('id', rawId)
+          .single();
+
+        if (productError || !p) {
+          console.error("Produit introuvable :", productError);
+          window.location.href = '404.html';
+          return;
+        }
+
+        p.price = Number(p.price);
+        const catIdToSearch = p.sub ? p.sub : p.category;
+
+        // 2. OPTIMISATION ⚡ : Requêtes parallèles pour le reste !
+        // On demande la catégorie ET les produits similaires en même temps.
+        const [catResult, relatedResult] = await Promise.all([
+          catIdToSearch 
+            ? supabaseClient.from('categories').select('label').eq('id', catIdToSearch).single() 
+            : Promise.resolve({ data: null }),
+          supabaseClient.from('products').select('*').neq('id', p.id).eq('category', p.category).limit(4)
+        ]);
+
+        const catLabel = catResult.data ? catResult.data.label : '';
+        let related = relatedResult.data || [];
+        related.forEach(rp => rp.price = Number(rp.price));
+
+        // 3. Mise à jour du SEO
+        document.title = `${p.name} – Le Cercle du Thé`;
+        
+        const metaDesc = document.createElement('meta');
+        metaDesc.name = 'description';
+        metaDesc.content = `${p.name} – ${p.origin}. ${p.desc} Dès CHF ${p.price.toFixed(2)}. Le Cercle du Thé, Lausanne & Nyon.`;
+        document.head.appendChild(metaDesc);
+
+        const canon = document.createElement('link');
+        canon.rel = 'canonical';
+        canon.href = `https://www.lecercleduthe.com/produit.html?id=${p.id}`;
+        document.head.appendChild(canon);
+
+        // 4. Préparation des variables et favoris
+        function getWishlist() {
+          try { return JSON.parse(localStorage.getItem('lcdthe_wishlist')) || []; }
+          catch { return []; }
+        }
+        const inWishlist = getWishlist().includes(p.id);
+        const ratingStars = p.price > 15 ? '★★★★★' : '★★★★☆';
+        const isPro = window.USER_ROLE === 'pro' && p.price_pro;
+        let currentPrice = isPro ? p.price_pro : p.price;
+        let currentUnit  = p.unit;
+
+        const variantsHtml = p.variants && p.variants.length
+          ? `<div style="margin-bottom:16px;">
+              <div class="form-label" style="margin-bottom:10px;">Format</div>
+              <div style="display:flex;gap:8px;flex-wrap:wrap;" id="variantBtns">
+                ${p.variants.map((v, i) => `
+                  <button class="btn btn--outline variant-btn ${i === 0 ? 'active' : ''}"
+                          style="font-size:13px;padding:8px 16px;"
+                          onclick="selectVariant(${i})"
+                          data-price="${v.price}" data-label="${v.label}">
+                    ${v.label}
+                  </button>`).join('')}
+              </div>
+            </div>`
+          : '';
+
+        const badgesHtml = (p.badges || []).map(b =>
+          b === 'bio' ? '<span class="product-card__badge product-card__badge--bio" style="position:static;margin:0;">🌿 Bio</span>'
+          : b === 'new' ? '<span class="product-card__badge product-card__badge--new" style="position:static;margin:0;">✨ Nouveau</span>'
+          : ''
+        ).join('');
+
+        // 4b. Mock reviews generation
+        function generateMockReviews(productId) {
+          const hash = productId.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+          const names = ['Marie D.', 'Pierre L.', 'Sophie M.', 'Jean-Luc R.', 'Isabelle K.'];
+          const texts = [
+            'Excellent thé, saveurs subtiles et bien équilibrées. Je recommande vivement !',
+            'Très bon rapport qualité-prix. Livraison rapide et soignée.',
+            'Un de mes thés préférés, je le commande régulièrement depuis 2 ans.',
+            "Bonne qualité mais j'aurais aimé un emballage plus écologique.",
+            'Parfait pour le matin, arôme riche et agréable.'
+          ];
+          const count = 2 + (hash % 2);
+          const reviews = [];
+          for (let i = 0; i < count; i++) {
+            reviews.push({
+              name: names[(hash + i) % names.length],
+              rating: 4 + ((hash + i) % 2),
+              text: texts[(hash + i) % texts.length],
+              date: new Date(2025, (hash + i) % 12, 1 + ((hash * (i + 1)) % 28))
+            });
+          }
+          return reviews;
+        }
+
+        function starsHtml(rating) {
+          return Array.from({ length: 5 }, (_, i) => i < rating ? '★' : '☆').join('');
+        }
+
+        function formatDate(d) {
+          return d.toLocaleDateString('fr-CH', { year: 'numeric', month: 'long', day: 'numeric' });
+        }
+
+        function renderReviewsSection(product, reviews) {
+          const avg = reviews.reduce((s, r) => s + r.rating, 0) / reviews.length;
+          return `
+            <div class="reviews-section">
+              <div class="reviews-section__header">
+                <h2 class="reviews-section__title">Avis clients</h2>
+                <div class="reviews-section__avg">
+                  <span class="stars">${starsHtml(Math.round(avg))}</span>
+                  <span>${avg.toFixed(1)} / 5 (${reviews.length} avis)</span>
+                </div>
+              </div>
+              ${reviews.map(r => `
+                <div class="review-card">
+                  <div class="review-card__header">
+                    <span class="review-card__author">${r.name}</span>
+                    <span class="review-card__date">${formatDate(r.date)}</span>
+                  </div>
+                  <div class="review-card__stars">${starsHtml(r.rating)}</div>
+                  <div class="review-card__text">${r.text}</div>
+                </div>`).join('')}
+              <button class="btn btn--outline" id="showReviewFormBtn" onclick="toggleReviewForm()" style="margin-top:8px;">
+                Laisser un avis
+              </button>
+              <div class="review-form" id="reviewForm">
+                <div style="font-weight:600;margin-bottom:12px;font-size:15px;">Votre avis</div>
+                <div style="font-size:13px;margin-bottom:6px;color:var(--text-muted);">Note</div>
+                <div class="review-form__stars" id="reviewStars">
+                  ${[1,2,3,4,5].map(i => `<button class="review-form__star" data-rating="${i}" onclick="setReviewRating(${i})">☆</button>`).join('')}
+                </div>
+                <textarea id="reviewText" placeholder="Partagez votre expérience avec ce thé…"></textarea>
+                <div style="margin-top:12px;display:flex;gap:8px;">
+                  <button class="btn btn--primary" onclick="submitReview()">Envoyer</button>
+                  <button class="btn btn--outline" onclick="toggleReviewForm()">Annuler</button>
+                </div>
+              </div>
+            </div>`;
+        }
+
+        const mockReviews = generateMockReviews(p.id);
+
+        // 4c. JSON-LD structured data for reviews
+        const jsonLd = {
+          "@context": "https://schema.org",
+          "@type": "Product",
+          "name": p.name,
+          "description": p.desc,
+          "image": p.image || '',
+          "brand": { "@type": "Brand", "name": "Le Cercle du Thé" },
+          "offers": {
+            "@type": "Offer",
+            "price": p.price.toFixed(2),
+            "priceCurrency": "CHF",
+            "availability": "https://schema.org/InStock"
+          },
+          "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": (mockReviews.reduce((s, r) => s + r.rating, 0) / mockReviews.length).toFixed(1),
+            "reviewCount": mockReviews.length
+          },
+          "review": mockReviews.map(r => ({
+            "@type": "Review",
+            "author": { "@type": "Person", "name": r.name },
+            "datePublished": r.date.toISOString().slice(0, 10),
+            "reviewRating": { "@type": "Rating", "ratingValue": r.rating },
+            "reviewBody": r.text
+          }))
+        };
+        const ldScript = document.createElement('script');
+        ldScript.type = 'application/ld+json';
+        ldScript.textContent = JSON.stringify(jsonLd);
+        document.head.appendChild(ldScript);
+
+        // 5. Ciblage ou création dynamique de la balise d'affichage
+        let wrap = document.getElementById('productDetailWrap');
+        if (!wrap) {
+          wrap = document.createElement('div');
+          wrap.id = 'productDetailWrap';
+          const footer = document.getElementById('site-footer');
+          if (footer) {
+            document.body.insertBefore(wrap, footer);
+          } else {
+            document.body.appendChild(wrap);
+          }
+        }
+
+        // 6. Injection du HTML
+        wrap.innerHTML = `
+          <div class="page-hero" style="padding:40px 0 36px;">
+            <div class="container">
+              <nav class="breadcrumb">
+                <a href="index.html">Accueil</a><span>›</span>
+                <a href="shop.html">Produits</a><span>›</span>
+                <a href="shop.html?cat=${p.category}">${catLabel}</a><span>›</span>
+                ${p.name}
+              </nav>
+            </div>
+          </div>
+          <div class="product-detail">
+            <div class="container">
+              <div class="product-detail__grid">
+                <div>
+                  <div class="product-detail__image">
+                    ${p.image
+                      ? `<img src="${p.image}" alt="${p.name}" />`
+                      : `<span style="background:${p.bg || '#ccc'};width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:120px;">${p.emoji || '🍵'}</span>`
+                    }
+                  </div>
+                </div>
+                <div>
+                  ${badgesHtml ? `<div class="product-detail__badge-row">${badgesHtml}</div>` : ''}
+                  <div class="product-detail__origin">${p.origin || ''}</div>
+                  <h1 class="product-detail__name">${p.name}</h1>
+                  <div class="product-detail__rating">${ratingStars}</div>
+                  <p class="product-detail__desc">${p.long || p.desc}</p>
+                  ${variantsHtml}
+                  <div class="product-detail__divider"></div>
+                  <div class="product-detail__price-row">
+                    <div class="product-detail__price" id="detailPrice">CHF ${currentPrice.toFixed(2)}${isPro ? '<span class="badge-pro">Pro</span>' : ''}</div>
+                    <div class="product-detail__unit" id="detailUnit">/ ${p.unit}</div>
+                  </div>
+                  <div class="product-detail__actions">
+                    <div class="qty-control">
+                      <button class="qty-btn" onclick="adjustDetailQty(-1)">−</button>
+                      <input class="qty-input" id="detailQty" type="number" value="1" min="1" max="99" />
+                      <button class="qty-btn" onclick="adjustDetailQty(1)">+</button>
+                    </div>
+                    <button class="btn btn--primary" onclick="addToCart()" style="flex:1;">
+                      + Ajouter au panier
+                    </button>
+                    <button class="btn btn--outline wishlist-detail-btn ${inWishlist ? 'active' : ''}"
+                            id="wishlistDetailBtn" onclick="toggleDetailWishlist()"
+                            title="${inWishlist ? 'Retirer des favoris' : 'Ajouter aux favoris'}"
+                            style="padding:10px 14px;font-size:18px;">
+                      ${inWishlist ? '♥' : '♡'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+              
+              ${renderReviewsSection(p, mockReviews)}
+
+              ${related.length > 0 ? `
+                <div class="related-section">
+                  <div class="section-header">
+                    <div class="section-tag"><span>Vous aimerez aussi</span></div>
+                    <h2 class="section-title">Produits similaires</h2>
+                  </div>
+                  <div class="products-grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr));">
+                    ${related.map(rp => `
+                      <div class="product-card" onclick="window.location='produit.html?id=${rp.id}'">
+                        <div class="product-card__image-wrap">
+                          ${rp.image
+                            ? `<img src="${rp.image}" alt="${rp.name}" loading="lazy" />`
+                            : `<div class="product-card__placeholder" style="background:${rp.bg || '#ccc'}">${rp.emoji || '🍵'}</div>`
+                          }
+                        </div>
+                        <div class="product-card__body">
+                          <div class="product-card__origin">${rp.origin || ''}</div>
+                          <div class="product-card__name">${rp.name}</div>
+                          <div class="product-card__footer">
+                            <div class="product-card__price">${window.USER_ROLE === 'pro' && rp.price_pro ? 'CHF ' + rp.price_pro.toFixed(2) + '<span class="badge-pro">Pro</span>' : 'CHF ' + rp.price.toFixed(2)}<small> / ${rp.unit}</small></div>
+                          </div>
+                        </div>
+                      </div>`).join('')}
+                  </div>
+                </div>` : ''}
+            </div>
+          </div>
+        `;
+
+        // 7. Fonctions d'interaction
+        window.adjustDetailQty = function(delta) {
+          const input = document.getElementById('detailQty');
+          input.value = Math.max(1, (parseInt(input.value) || 1) + delta);
+        };
+        
+        window.addToCart = function() {
+          const qty = parseInt(document.getElementById('detailQty').value) || 1;
+          const product = { ...p, price: currentPrice, unit: currentUnit };
+          Cart.add(product, qty); // Appelle votre script cart.js
+        };
+        
+        // Review interaction functions
+        let _selectedRating = 0;
+
+        window.toggleReviewForm = function() {
+          const form = document.getElementById('reviewForm');
+          if (form) form.style.display = form.style.display === 'block' ? 'none' : 'block';
+        };
+
+        window.setReviewRating = function(rating) {
+          _selectedRating = rating;
+          const stars = document.querySelectorAll('#reviewStars .review-form__star');
+          stars.forEach((s, i) => {
+            s.textContent = i < rating ? '★' : '☆';
+            s.classList.toggle('active', i < rating);
+          });
+        };
+
+        window.submitReview = function() {
+          if (_selectedRating === 0) {
+            alert('Veuillez sélectionner une note.');
+            return;
+          }
+          // Hide form, show toast
+          const form = document.getElementById('reviewForm');
+          if (form) form.style.display = 'none';
+          _selectedRating = 0;
+          const ta = document.getElementById('reviewText');
+          if (ta) ta.value = '';
+          // Reset stars
+          const stars = document.querySelectorAll('#reviewStars .review-form__star');
+          stars.forEach(s => { s.textContent = '☆'; s.classList.remove('active'); });
+          // Toast
+          const toast = document.createElement('div');
+          toast.className = 'review-toast';
+          toast.textContent = 'Merci pour votre avis !';
+          document.body.appendChild(toast);
+          setTimeout(() => toast.remove(), 3000);
+        };
+
+        window.toggleDetailWishlist = function() {
+          const list = getWishlist();
+          const idx  = list.indexOf(p.id);
+          if (idx === -1) list.push(p.id);
+          else list.splice(idx, 1);
+          localStorage.setItem('lcdthe_wishlist', JSON.stringify(list));
+          const inList = list.includes(p.id);
+          const btn = document.getElementById('wishlistDetailBtn');
+          btn.textContent = inList ? '♥' : '♡';
+          btn.classList.toggle('active', inList);
+        };
+
+      } catch (err) {
+        console.error("Erreur d'affichage du produit :", err);
+      }
+    });
+  </script>
+  </body>
+</html>

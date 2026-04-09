@@ -1,0 +1,89 @@
+/* =============================================================
+   DESIGN TOKENS
+   All colors, spacing, fonts, and shared values live here.
+   Change a value here and it updates everywhere.
+   ============================================================= */
+
+:root {
+  /* --- Brand Colors --- */
+  --green:        #2a4a1e;
+  --green-light:  #3d6b2b;
+  --green-pale:   #eef3eb;
+  --green-dark:   #1d3414;
+
+  --gold:         #9b7d2f;
+  --role-admin:   #8e44ad;
+  --gold-light:   #c9a84c;
+  --gold-pale:    #fdf8ee;
+
+  /* --- Neutrals --- */
+  --cream:        #f8f5ef;
+  --cream-dark:   #efe9dc;
+  --white:        #ffffff;
+
+  --text:         #1a1a1a;
+  --text-muted:   #5a5a5a;
+  --border:       #e0d8cc;
+  --border-light: #ede8de;
+
+  /* --- Shadows --- */
+  --shadow:       0 2px 16px rgba(0, 0, 0, 0.07);
+  --shadow-md:    0 6px 28px rgba(0, 0, 0, 0.10);
+  --shadow-lg:    0 16px 56px rgba(0, 0, 0, 0.13);
+  --shadow-green: 0 10px 36px rgba(42, 74, 30, 0.22);
+  --shadow-gold:  0 10px 36px rgba(155, 125, 47, 0.28);
+
+  /* --- Gradients --- */
+  --gradient-green: linear-gradient(145deg, #2a4a1e 0%, #3d6b2b 100%);
+  --gradient-gold:  linear-gradient(135deg, #9b7d2f 0%, #c9a84c 100%);
+  --gradient-hero-overlay:
+    linear-gradient(105deg,
+      rgba(15, 30, 8, 0.86) 0%,
+      rgba(15, 30, 8, 0.52) 55%,
+      rgba(15, 30, 8, 0.15) 100%);
+
+  /* --- Shape --- */
+  --radius:    6px;
+  --radius-lg: 14px;
+  --radius-xl: 24px;
+
+  /* --- Transitions --- */
+  --transition:  0.25s ease;
+  --ease-expo:   cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ── Dark mode overrides ─────────────────────────────────────── */
+html.dark {
+  --green:        #4a8a3e;
+  --green-light:  #5da04b;
+  --green-pale:   #1a2e15;
+  --green-dark:   #3d7331;
+
+  --gold:         #c9a84c;
+  --gold-light:   #dfc06a;
+  --gold-pale:    #2a2418;
+
+  --cream:        #1a1a1a;
+  --cream-dark:   #141414;
+  --white:        #1e1e1e;
+
+  --text:         #e8e4dc;
+  --text-muted:   #a09888;
+  --border:       #3a3530;
+  --border-light: #2e2a24;
+
+  --shadow:       0 2px 16px rgba(0, 0, 0, 0.25);
+  --shadow-md:    0 6px 28px rgba(0, 0, 0, 0.30);
+  --shadow-lg:    0 16px 56px rgba(0, 0, 0, 0.35);
+  --shadow-green: 0 10px 36px rgba(74, 138, 62, 0.22);
+  --shadow-gold:  0 10px 36px rgba(201, 168, 76, 0.28);
+
+  --gradient-green: linear-gradient(145deg, #2a4a1e 0%, #4a8a3e 100%);
+  --gradient-gold:  linear-gradient(135deg, #9b7d2f 0%, #c9a84c 100%);
+  --gradient-hero-overlay:
+    linear-gradient(105deg,
+      rgba(10, 10, 10, 0.92) 0%,
+      rgba(10, 10, 10, 0.60) 55%,
+      rgba(10, 10, 10, 0.25) 100%);
+}

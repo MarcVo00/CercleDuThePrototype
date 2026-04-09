@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mes Favoris – Le Cercle du Thé</title>
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600&family=Roboto+Condensed:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/header.css" />
+  <link rel="stylesheet" href="css/cards.css" />
+  <link rel="stylesheet" href="css/footer.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+  <link rel="stylesheet" href="css/checkout.css" />
+  <link rel="stylesheet" href="css/cart.css" />
+  <link rel="stylesheet" href="css/chatbot.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+
+  <div id="site-header"></div>
+
+  <div class="page-hero">
+    <div class="container">
+      <nav class="breadcrumb">
+        <a href="index.html">Accueil</a><span>›</span> Mes Favoris
+      </nav>
+      <h1 class="page-hero__title">Mes Favoris</h1>
+      <p class="page-hero__subtitle">Vos thés coup de cœur, sauvegardés pour plus tard.</p>
+    </div>
+  </div>
+
+  <div class="container wishlist-page">
+    <div id="wishlistContent"></div>
+  </div>
+
+  <div id="site-footer"></div>
+
+  <script src="js/products.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/db/supabase.js"></script>
+  <script src="js/db/catalog-loader.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/chatbot.js"></script>
+  <script>
+    function getWishlist() {
+      try { return JSON.parse(localStorage.getItem('lcdthe_wishlist')) || []; }
+      catch { return []; }
+    }
+    function saveWishlist(list) {
+      localStorage.setItem('lcdthe_wishlist', JSON.stringify(list));
+    }
+
+    function renderWishlist() {
+      const ids     = getWishlist().filter(id => /^[a-zA-Z0-9-]+$/.test(id));
+      const wrapper = document.getElementById('wishlistContent');
+
+      // Cross-reference with catalog — only catalog data renders
+      const products = ids
+        .map(id => CATALOG.products.find(p => p.id === id))
+        .filter(Boolean);
+
+      if (products.length === 0) {
+        wrapper.innerHTML = `
+          <div class="wishlist-empty">
+            <div class="wishlist-empty__icon">♡</div>
+            <h2 style="font-family:'Playfair Display',serif;color:var(--green);margin-bottom:12px;">Aucun favori pour l'instant</h2>
+            <p style="color:var(--text-muted);margin-bottom:28px;">Cliquez sur le ♡ sur un produit pour l'ajouter à vos favoris.</p>
+            <a href="shop.html" class="btn btn--primary">Découvrir nos produits</a>
+          </div>`;
+        return;
+      }
+
+      wrapper.innerHTML = `
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+          <p style="color:var(--text-muted);font-size:14px;">${products.length} produit${products.length > 1 ? 's' : ''} sauvegardé${products.length > 1 ? 's' : ''}</p>
+          <button onclick="clearWishlist()" class="btn btn--outline" style="font-size:12px;padding:8px 14px;color:#c0392b;border-color:#c0392b;">
+            ✕ Tout supprimer
+          </button>
+        </div>
+        <div class="wishlist-grid">
+          ${products.map(p => `
+            <div class="product-card" onclick="window.location='produit.html?id=${p.id}'">
+              <div class="product-card__image-wrap">
+                ${p.image
+                  ? `<img src="${p.image}" alt="${p.name}" loading="lazy" />`
+                  : `<div class="product-card__placeholder" style="background:${p.bg}">${p.emoji}</div>`
+                }
+                ${p.badges && p.badges.includes('bio') ? '<span class="product-card__badge product-card__badge--bio">Bio</span>' : ''}
+                ${p.badges && p.badges.includes('new') ? '<span class="product-card__badge product-card__badge--new">Nouveau</span>' : ''}
+                <button class="product-card__wishlist active"
+                        onclick="event.stopPropagation(); removeFromWishlist('${p.id}')"
+                        title="Retirer des favoris">♥</button>
+                <div class="product-card__actions-wrap">
+                  <button class="quick-add" onclick="event.stopPropagation(); Cart.add(CATALOG.products.find(x=>x.id==='${p.id}'))">
+                    + Ajouter
+                  </button>
+                </div>
+              </div>
+              <div class="product-card__body">
+                <div class="product-card__origin">${p.origin}</div>
+                <div class="product-card__name">${p.name}</div>
+                <p class="product-card__desc">${p.desc}</p>
+                <div class="product-card__footer">
+                  <div class="product-card__price">${window.USER_ROLE === 'pro' && p.price_pro ? 'CHF ' + p.price_pro.toFixed(2) + '<span class="badge-pro">Pro</span>' : 'CHF ' + p.price.toFixed(2)}<small> / ${p.unit}</small></div>
+                </div>
+              </div>
+            </div>`).join('')}
+        </div>`;
+    }
+
+    window.removeFromWishlist = function(id) {
+      const list = getWishlist().filter(x => x !== id);
+      saveWishlist(list);
+      renderWishlist();
+    };
+
+    window.clearWishlist = function() {
+      if (confirm('Vider tous vos favoris ?')) {
+        saveWishlist([]);
+        renderWishlist();
+      }
+    };
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      await CatalogLoader.ready;
+      renderWishlist();
+    });
+  </script>
+</body>
+</html>

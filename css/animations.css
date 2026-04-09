@@ -1,0 +1,93 @@
+/* =============================================================
+   ANIMATIONS
+   Scroll reveal, hero entry, button effects, micro-interactions.
+   ============================================================= */
+
+/* ── Scroll reveal ───────────────────────────────────────────── */
+.anim-fade-up {
+  opacity: 0;
+  transform: translateY(24px);
+  transition:
+    opacity  0.72s cubic-bezier(0.16, 1, 0.3, 1),
+    transform 0.72s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.anim-fade-up.is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Stagger for grid children */
+.anim-stagger > .anim-fade-up:nth-child(1)  { transition-delay: 0.00s; }
+.anim-stagger > .anim-fade-up:nth-child(2)  { transition-delay: 0.08s; }
+.anim-stagger > .anim-fade-up:nth-child(3)  { transition-delay: 0.16s; }
+.anim-stagger > .anim-fade-up:nth-child(4)  { transition-delay: 0.24s; }
+.anim-stagger > .anim-fade-up:nth-child(5)  { transition-delay: 0.32s; }
+.anim-stagger > .anim-fade-up:nth-child(6)  { transition-delay: 0.40s; }
+.anim-stagger > .anim-fade-up:nth-child(n+7){ transition-delay: 0.44s; }
+
+/* ── Hero entry animations ───────────────────────────────────── */
+@keyframes hero-slide-up {
+  from { opacity: 0; transform: translateY(28px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.hero__badge   { animation: hero-slide-up 0.9s 0.10s both cubic-bezier(0.16, 1, 0.3, 1); }
+.hero__title   { animation: hero-slide-up 0.9s 0.25s both cubic-bezier(0.16, 1, 0.3, 1); }
+.hero__subtitle{ animation: hero-slide-up 0.9s 0.40s both cubic-bezier(0.16, 1, 0.3, 1); }
+.hero__actions { animation: hero-slide-up 0.9s 0.55s both cubic-bezier(0.16, 1, 0.3, 1); }
+.hero__scroll  { animation: hero-slide-up 0.7s 0.85s both ease; }
+
+/* ── Gold button shimmer ─────────────────────────────────────── */
+@keyframes btn-shimmer {
+  0%        { left: -80%; }
+  50%, 100% { left: 130%; }
+}
+
+.btn--gold,
+.btn--primary {
+  position: relative;
+  overflow: hidden;
+}
+.btn--gold::after,
+.btn--primary::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -80%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+  transform: skewX(-20deg);
+  animation: btn-shimmer 4s ease-in-out infinite;
+}
+
+/* ── Bounce animation for the scroll arrow ───────────────────── */
+@keyframes bounce-y {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(6px); }
+}
+.hero__scroll svg { animation: bounce-y 2s ease-in-out infinite; }
+
+/* ── Pulse (used for hero badge dot) ────────────────────────── */
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1;   transform: scale(1);   box-shadow: 0 0 0 0 rgba(201,168,76,0.5); }
+  50%       { opacity: 0.8; transform: scale(1.2); box-shadow: 0 0 0 6px rgba(201,168,76,0); }
+}
+.hero__badge-dot { animation: pulse-dot 2.4s ease-in-out infinite; }
+
+/* ── Cart badge pop ──────────────────────────────────────────── */
+@keyframes badge-pop {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.45); }
+  100% { transform: scale(1); }
+}
+.cart-count.pop { animation: badge-pop 0.35s ease; }
+
+/* ── Page hero entrance ──────────────────────────────────────── */
+@keyframes page-hero-in {
+  from { opacity: 0; transform: translateY(16px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.page-hero .breadcrumb  { animation: page-hero-in 0.6s 0.1s both ease; }
+.page-hero__title       { animation: page-hero-in 0.7s 0.2s both cubic-bezier(0.16, 1, 0.3, 1); }
+.page-hero__subtitle    { animation: page-hero-in 0.7s 0.35s both cubic-bezier(0.16, 1, 0.3, 1); }

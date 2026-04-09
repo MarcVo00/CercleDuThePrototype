@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Utilisateurs — Admin Le Cercle du Thé</title>
+  <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600&family=Playfair+Display:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../css/variables.css" />
+  <link rel="stylesheet" href="admin.css" />
+</head>
+<body>
+  <button class="admin-sidebar-toggle" id="admin-sidebar-toggle">&#9776;</button>
+  <div class="admin-layout">
+    <aside class="admin-sidebar" id="admin-sidebar"></aside>
+    <main class="admin-main">
+      <div class="admin-topbar">
+        <h1 class="admin-topbar__title">Utilisateurs</h1>
+        <div class="admin-topbar__user">Bonjour, <strong id="admin-greeting"></strong></div>
+      </div>
+
+      <!-- Filters -->
+      <div class="admin-filters" style="margin-bottom:20px;">
+        <input type="text" class="admin-search" id="userSearch" placeholder="Rechercher par nom ou email..." oninput="renderUsers()" />
+        <select class="admin-select" id="roleFilter" onchange="renderUsers()">
+          <option value="">Tous les roles</option>
+          <option value="client">Client</option>
+          <option value="pro">Professionnel</option>
+          <option value="manager">Manager</option>
+          <option value="admin">Admin</option>
+          <option value="pro_pending">Demandes pro en attente</option>
+        </select>
+        <button class="btn btn--outline" onclick="exportUsers()" style="font-size:13px;padding:8px 16px;">📥 Exporter CSV</button>
+      </div>
+
+      <!-- Users table -->
+      <div class="admin-table-wrapper">
+        <div class="admin-table-header">
+          <span class="admin-table-title" id="usersCount">Utilisateurs</span>
+        </div>
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Nom</th>
+              <th>Email</th>
+              <th>Role</th>
+              <th>Inscription</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="users-tbody"></tbody>
+        </table>
+      </div>
+
+      <!-- Edit modal -->
+      <div class="admin-modal-overlay" id="userModal" style="display:none;" onclick="if(event.target===this)closeUserModal()">
+        <div class="admin-modal" style="max-width:500px;">
+          <div class="admin-modal__header">
+            <h2 class="admin-modal__title" id="modalTitle">Modifier l'utilisateur</h2>
+            <button class="admin-modal__close" onclick="closeUserModal()">&times;</button>
+          </div>
+          <div class="admin-modal__body" id="modalBody"></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <script src="../js/products.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/db/supabase.js"></script>
+  <script src="admin-guard.js"></script>
+  <script src="admin.js"></script>
+  <script>
+    function exportCSV(filename, headers, rows) {
+      const escape = v => {
+        const s = String(v == null ? '' : v);
+        return (s.includes(',') || s.includes('"') || s.includes('\n')) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      };
+      const csv = '\uFEFF' + [headers.map(escape).join(','), ...rows.map(r => r.map(escape).join(','))].join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportUsers() {
+      const search = (document.getElementById('userSearch').value || '').toLowerCase();
+      const roleFilter = document.getElementById('roleFilter').value;
+      const roleLabels = { client: 'Client', pro: 'Professionnel', manager: 'Manager', admin: 'Admin' };
+
+      const filtered = allUsers.filter(u => {
+        if (roleFilter === 'pro_pending') {
+          if (!u.pro_requested || u.role !== 'client') return false;
+        } else if (roleFilter && u.role !== roleFilter) {
+          return false;
+        }
+        if (search) {
+          const hay = ((u.prenom || '') + ' ' + (u.nom || '') + ' ' + (u.email || '')).toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      const headers = ['Email', 'Prénom', 'Nom', 'Rôle', 'Entreprise', 'Date inscription'];
+      const rows = filtered.map(u => [
+        u.email || '',
+        u.prenom || '',
+        u.nom || '',
+        roleLabels[u.role] || u.role || '',
+        u.company_name || '',
+        u.created_at ? Admin.formatDate(u.created_at) : ''
+      ]);
+      exportCSV('utilisateurs.csv', headers, rows);
+    }
+
+    let allUsers = [];
+
+    document.addEventListener('DOMContentLoaded', async () => {
+      const profile = await AdminGuard.ready;
+      if (!profile) return;
+
+      Admin.renderSidebar('utilisateurs');
+      Admin.initMobileToggle();
+      Admin.setGreeting(profile);
+
+      await loadUsers();
+
+      const urlParams = new URLSearchParams(window.location.search);
+      const filterParam = urlParams.get('filter');
+      if (filterParam) {
+        document.getElementById('roleFilter').value = filterParam;
+        renderUsers();
+      }
+    });
+
+    async function loadUsers() {
+      const { data, error } = await supabaseClient
+        .from('users')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        document.getElementById('users-tbody').innerHTML =
+          '<tr><td colspan="5" style="text-align:center;padding:40px;color:var(--text-muted);">Erreur de chargement.</td></tr>';
+        return;
+      }
+      allUsers = data || [];
+      renderUsers();
+    }
+
+    function renderUsers() {
+      const search = (document.getElementById('userSearch').value || '').toLowerCase();
+      const roleFilter = document.getElementById('roleFilter').value;
+
+      const filtered = allUsers.filter(u => {
+        if (roleFilter === 'pro_pending') {
+          if (!u.pro_requested || u.role !== 'client') return false;
+        } else if (roleFilter && u.role !== roleFilter) {
+          return false;
+        }
+        if (search) {
+          const hay = ((u.prenom || '') + ' ' + (u.nom || '') + ' ' + (u.email || '')).toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById('usersCount').textContent = filtered.length + ' utilisateur' + (filtered.length !== 1 ? 's' : '');
+
+      const tbody = document.getElementById('users-tbody');
+      if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;padding:40px;color:var(--text-muted);">Aucun utilisateur trouv&eacute;.</td></tr>';
+        return;
+      }
+
+      const roleLabels = { client: 'Client', pro: 'Professionnel', manager: 'Manager', admin: 'Admin' };
+      const roleBadge = {
+        client: 'badge--default',
+        pro: 'badge--primary',
+        manager: 'badge--info',
+        admin: 'badge--danger'
+      };
+
+      tbody.innerHTML = filtered.map(u => {
+        const name = ((u.prenom || '') + ' ' + (u.nom || '')).trim() || '(sans nom)';
+        const role = u.role || 'client';
+        const date = u.created_at ? Admin.formatDate(u.created_at) : '—';
+        return '<tr>' +
+          '<td>' + escapeHtml(name) + '</td>' +
+          '<td>' + escapeHtml(u.email || '—') + '</td>' +
+          '<td><span class="badge ' + (roleBadge[role] || 'badge--default') + '">' + (roleLabels[role] || role) + '</span>' +
+          (u.pro_requested && u.role === 'client' ? ' <span class="badge badge--warning">Demande Pro</span>' : '') + '</td>' +
+          '<td>' + escapeHtml(date) + '</td>' +
+          '<td><button class="admin-btn admin-btn--outline" onclick="openEditUser(\'' + u.id + '\')">Modifier</button></td>' +
+        '</tr>';
+      }).join('');
+    }
+
+    function openEditUser(userId) {
+      const u = allUsers.find(x => x.id === userId);
+      if (!u) return;
+
+      const name = ((u.prenom || '') + ' ' + (u.nom || '')).trim() || '(sans nom)';
+      const roleLabels = { client: 'Client', pro: 'Professionnel', manager: 'Manager', admin: 'Admin' };
+
+      document.getElementById('modalTitle').textContent = 'Modifier : ' + name;
+      document.getElementById('modalBody').innerHTML = `
+        <form id="editUserForm" onsubmit="saveUser(event, '${u.id}')" style="display:flex;flex-direction:column;gap:16px;">
+          <div class="admin-form-row">
+            <div class="admin-form-group">
+              <label class="admin-form-label">Pr&eacute;nom</label>
+              <input class="admin-form-input" id="editPrenom" value="${escapeHtml(u.prenom || '')}" />
+            </div>
+            <div class="admin-form-group">
+              <label class="admin-form-label">Nom</label>
+              <input class="admin-form-input" id="editNom" value="${escapeHtml(u.nom || '')}" />
+            </div>
+          </div>
+          <div class="admin-form-group">
+            <label class="admin-form-label">Email</label>
+            <input class="admin-form-input" value="${escapeHtml(u.email || '')}" disabled style="opacity:0.6;" />
+          </div>
+          <div class="admin-form-group">
+            <label class="admin-form-label">R&ocirc;le</label>
+            <select class="admin-form-input" id="editRole">
+              ${Object.entries(roleLabels).map(([val, lab]) =>
+                '<option value="' + val + '"' + (u.role === val ? ' selected' : '') + '>' + lab + '</option>'
+              ).join('')}
+            </select>
+          </div>
+          <div class="admin-form-group" id="proFieldsGroup" style="display:${u.role === 'pro' ? 'block' : 'none'};">
+            <label class="admin-form-label">Entreprise</label>
+            <input class="admin-form-input" id="editCompany" value="${escapeHtml(u.company_name || '')}" placeholder="Nom de l'entreprise" />
+            <label class="admin-form-label" style="margin-top:12px;">N&deg; IDE / TVA</label>
+            <input class="admin-form-input" id="editIde" value="${escapeHtml(u.ide_number || '')}" placeholder="CHE-123.456.789" />
+          </div>
+          ${u.pro_requested && u.role === 'client' ? `
+          <div style="background:#fff8e1;border:1px solid #f57f17;border-radius:8px;padding:16px;margin-top:8px;">
+            <div style="font-weight:600;color:#f57f17;margin-bottom:12px;">Demande de compte professionnel</div>
+            <div style="font-size:13px;margin-bottom:4px;"><strong>Entreprise :</strong> ${escapeHtml(u.company_name || '—')}</div>
+            <div style="font-size:13px;margin-bottom:12px;"><strong>IDE / TVA :</strong> ${escapeHtml(u.ide_number || '—')}</div>
+            <div style="display:flex;gap:12px;">
+              <button type="button" class="admin-btn admin-btn--primary" style="background:#2e7d32;" onclick="acceptPro('${u.id}')">Accepter — passer en Pro</button>
+              <button type="button" class="admin-btn admin-btn--outline" style="color:#c62828;border-color:#c62828;" onclick="showRejectForm()">Refuser</button>
+            </div>
+            <div id="rejectFormContainer" style="display:none;margin-top:12px;">
+              <label class="admin-form-label">Motif du refus <span style="color:#c62828;">*</span></label>
+              <textarea class="admin-form-input" id="rejectReason" rows="3" placeholder="Expliquez la raison du refus..." style="resize:vertical;"></textarea>
+              <button type="button" class="admin-btn" style="background:#c62828;color:white;margin-top:8px;" onclick="rejectPro('${u.id}')">Confirmer le refus</button>
+            </div>
+            <div class="auth-error" id="proActionError" style="margin-top:8px;"></div>
+          </div>
+          ` : ''}
+          <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:8px;">
+            <button type="button" class="admin-btn admin-btn--outline" onclick="closeUserModal()">Annuler</button>
+            <button type="submit" class="admin-btn admin-btn--primary" id="saveUserBtn">Enregistrer</button>
+          </div>
+          <div class="auth-error" id="editUserError" style="margin-top:8px;"></div>
+        </form>
+      `;
+
+      // Show/hide pro fields based on role selection
+      document.getElementById('editRole').addEventListener('change', function() {
+        document.getElementById('proFieldsGroup').style.display = this.value === 'pro' ? 'block' : 'none';
+      });
+
+      document.getElementById('userModal').style.display = 'flex';
+    }
+
+    async function saveUser(e, userId) {
+      e.preventDefault();
+      const btn = document.getElementById('saveUserBtn');
+      const errEl = document.getElementById('editUserError');
+      errEl.textContent = '';
+      btn.disabled = true;
+      btn.textContent = 'Enregistrement...';
+
+      const updates = {
+        prenom: document.getElementById('editPrenom').value.trim(),
+        nom: document.getElementById('editNom').value.trim(),
+        role: document.getElementById('editRole').value
+      };
+
+      // Pro fields
+      if (updates.role === 'pro') {
+        updates.company_name = document.getElementById('editCompany').value.trim();
+        updates.ide_number = document.getElementById('editIde').value.trim();
+        if (!updates.company_name || !updates.ide_number) {
+          errEl.textContent = 'Entreprise et IDE/TVA obligatoires pour un compte pro.';
+          btn.disabled = false;
+          btn.textContent = 'Enregistrer';
+          return;
+        }
+      }
+
+      const { error } = await supabaseClient
+        .from('users')
+        .update(updates)
+        .eq('id', userId);
+
+      if (error) {
+        errEl.textContent = 'Erreur : ' + error.message;
+        btn.disabled = false;
+        btn.textContent = 'Enregistrer';
+        return;
+      }
+
+      closeUserModal();
+      await loadUsers();
+    }
+
+    function closeUserModal() {
+      document.getElementById('userModal').style.display = 'none';
+    }
+
+    function showRejectForm() {
+      document.getElementById('rejectFormContainer').style.display = 'block';
+    }
+
+    async function acceptPro(userId) {
+      const { error } = await supabaseClient
+        .from('users')
+        .update({ role: 'pro', pro_requested: false, pro_rejection_reason: null })
+        .eq('id', userId);
+
+      if (error) {
+        const el = document.getElementById('proActionError');
+        if (el) el.textContent = 'Erreur : ' + error.message;
+        return;
+      }
+      closeUserModal();
+      await loadUsers();
+    }
+
+    async function rejectPro(userId) {
+      const reason = (document.getElementById('rejectReason').value || '').trim();
+      if (!reason) {
+        const el = document.getElementById('proActionError');
+        if (el) el.textContent = 'Le motif du refus est obligatoire.';
+        return;
+      }
+
+      const { error } = await supabaseClient
+        .from('users')
+        .update({ pro_requested: false, pro_rejection_reason: reason })
+        .eq('id', userId);
+
+      if (error) {
+        const el = document.getElementById('proActionError');
+        if (el) el.textContent = 'Erreur : ' + error.message;
+        return;
+      }
+      closeUserModal();
+      await loadUsers();
+    }
+
+    function escapeHtml(s) {
+      const d = document.createElement('div');
+      d.textContent = s;
+      return d.innerHTML;
+    }
+  </script>
+</body>
+</html>

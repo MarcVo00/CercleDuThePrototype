@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nos Produits – Thés en Vrac, Bio, Matcha | Le Cercle du Thé</title>
+  <meta name="description" content="Découvrez 190+ thés en vrac, thés bio, matcha, infusions et accessoires. Filtrez par catégorie, prix et saveurs. Livraison en Suisse." />
+  <meta name="keywords" content="acheter thé en ligne suisse, thé en vrac, thé bio, matcha, infusions, boutique thé lausanne" />
+  <meta name="author" content="Le Cercle du Thé Sàrl" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="canonical" href="https://www.lecercleduthe.com/shop.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Nos Produits – Thés en Vrac, Bio, Matcha | Le Cercle du Thé" />
+  <meta property="og:description" content="190+ thés en vrac, thés bio, matcha, infusions et accessoires. Livraison en Suisse." />
+  <meta property="og:image" content="assets/Logo_LeCercleduThe.png" />
+  <meta property="og:locale" content="fr_CH" />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Nos Produits | Le Cercle du Thé" />
+  <meta name="twitter:description" content="190+ variétés de thés en vrac, bio, matcha et accessoires en Suisse romande." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600&family=Roboto+Condensed:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/header.css" />
+  <link rel="stylesheet" href="css/cards.css" />
+  <link rel="stylesheet" href="css/footer.css" />
+  <link rel="stylesheet" href="css/shop.css" />
+  <link rel="stylesheet" href="css/cart.css" />
+  <link rel="stylesheet" href="css/checkout.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+  <link rel="stylesheet" href="css/chatbot.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+</head>
+<body>
+
+  <div id="site-header"></div>
+
+  <!-- Page hero -->
+  <div class="page-hero">
+    <div class="container">
+      <nav class="breadcrumb">
+        <a href="index.html">Accueil</a><span>›</span> Nos Produits
+      </nav>
+      <h1 class="page-hero__title">Nos Produits en Ligne</h1>
+      <p class="page-hero__subtitle">190+ variétés de thés, infusions et accessoires. Sourcés éthiquement, livrés en 3–5 jours.</p>
+    </div>
+  </div>
+
+  <!-- Shop layout: sidebar + grid -->
+  <div class="container">
+    <div class="shop-layout">
+
+      <!-- Sidebar -->
+      <aside class="shop-sidebar">
+        <div id="categorySidebar">Chargement…</div>
+      </aside>
+
+      <!-- Main grid -->
+      <div class="shop-main">
+        <div class="shop-toolbar">
+          <div class="shop-toolbar__left">
+            <div id="searchLabel"></div>
+            <div id="productCount"></div>
+          </div>
+          <div style="display:flex;gap:10px;align-items:center;">
+            <button class="shop-filter-toggle" id="shopFilterToggle" onclick="openFilterDrawer()">
+              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="4" y1="6" x2="20" y2="6"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+              Filtrer
+              <span class="shop-filter-badge" id="filterBadge" style="display:none;">1</span>
+            </button>
+            <select class="sort-select" id="sortSelect">
+              <option value="name">Trier : A → Z</option>
+              <option value="price-asc">Prix croissant</option>
+              <option value="price-desc">Prix décroissant</option>
+            </select>
+          </div>
+        </div>
+        <div class="products-grid" id="productsGrid">
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+          <div class="skeleton skeleton-card"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div id="site-footer"></div>
+
+  <script src="js/products.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/db/supabase.js"></script>
+  <script src="js/db/catalog-loader.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/chatbot.js"></script>
+  <script src="js/shop.js"></script>
+</body>
+</html>

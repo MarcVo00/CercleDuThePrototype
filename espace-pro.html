@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Espace Professionnel – Le Cercle du Thé</title>
+  <meta name="description" content="Le Cercle du Thé – Fournisseur de thés pour professionnels. Tarifs préférentiels pour la restauration, l'hôtellerie et les entreprises en Suisse." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="canonical" href="https://www.lecercleduthe.com/espace-pro.html" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Espace Professionnel – Le Cercle du Thé" />
+  <meta property="og:description" content="Tarifs préférentiels pour professionnels. Restauration, hôtellerie, bureaux." />
+  <meta property="og:locale" content="fr_CH" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600&family=Roboto+Condensed:wght@300;400;700&family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/variables.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/header.css" />
+  <link rel="stylesheet" href="css/hero.css" />
+  <link rel="stylesheet" href="css/cards.css" />
+  <link rel="stylesheet" href="css/sections.css" />
+  <link rel="stylesheet" href="css/footer.css" />
+  <link rel="stylesheet" href="css/cart.css" />
+  <link rel="stylesheet" href="css/pages.css" />
+  <link rel="stylesheet" href="css/chatbot.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+
+  <style>
+    /* ── Pro Hero ─────────────────────────────────────────────── */
+    .pro-hero {
+      background: var(--gradient-green);
+      padding: 100px 0 80px;
+      color: var(--white);
+      position: relative;
+      overflow: hidden;
+      text-align: center;
+    }
+    .pro-hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        -55deg,
+        transparent,
+        transparent 28px,
+        rgba(255,255,255,0.02) 28px,
+        rgba(255,255,255,0.02) 30px
+      );
+      pointer-events: none;
+    }
+    .pro-hero::after {
+      content: '';
+      position: absolute;
+      bottom: 0; left: 0; right: 0;
+      height: 3px;
+      background: linear-gradient(90deg, transparent 0%, var(--gold-light) 20%, var(--gold-light) 80%, transparent 100%);
+      opacity: 0.5;
+    }
+    .pro-hero__badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 100px;
+      padding: 8px 20px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      margin-bottom: 28px;
+      backdrop-filter: blur(4px);
+    }
+    .pro-hero__badge::before {
+      content: '';
+      width: 8px; height: 8px;
+      background: var(--gold-light);
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .pro-hero__title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(32px, 5vw, 52px);
+      font-weight: 600;
+      line-height: 1.2;
+      margin-bottom: 20px;
+      max-width: 700px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    .pro-hero__subtitle {
+      font-size: 18px;
+      line-height: 1.7;
+      opacity: 0.85;
+      max-width: 600px;
+      margin: 0 auto 36px;
+    }
+    .pro-hero__actions {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    /* ── Avantages Grid (4 cols) ──────────────────────────────── */
+    .pro-avantages {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 28px;
+    }
+
+    /* ── Pour Qui Grid (3 cols) ───────────────────────────────── */
+    .pro-pour-qui {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+    }
+    .pro-pour-qui .info-card {
+      text-align: left;
+      padding: 36px 28px;
+    }
+    .pro-pour-qui .info-card__icon {
+      margin: 0 0 20px;
+    }
+
+    /* ── Steps ────────────────────────────────────────────────── */
+    .pro-steps {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 40px;
+      counter-reset: step;
+      position: relative;
+    }
+    .pro-step {
+      text-align: center;
+      position: relative;
+    }
+    .pro-step__number {
+      width: 56px; height: 56px;
+      background: var(--gradient-green);
+      color: var(--white);
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Playfair Display', serif;
+      font-size: 22px;
+      font-weight: 600;
+      margin: 0 auto 20px;
+      box-shadow: 0 4px 16px rgba(42, 74, 30, 0.25);
+    }
+    .pro-step__title {
+      font-family: 'Playfair Display', serif;
+      font-size: 18px;
+      color: var(--green);
+      margin-bottom: 10px;
+    }
+    .pro-step__text {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.7;
+      max-width: 280px;
+      margin: 0 auto;
+    }
+    /* Connector line between steps */
+    .pro-step:not(:last-child)::after {
+      content: '';
+      position: absolute;
+      top: 28px;
+      left: calc(50% + 40px);
+      width: calc(100% - 80px);
+      height: 2px;
+      background: linear-gradient(90deg, var(--green-pale), var(--gold-light));
+      opacity: 0.5;
+    }
+
+    /* ── CTA Section ─────────────────────────────────────────── */
+    .pro-cta {
+      background: var(--gradient-green);
+      padding: 80px 0;
+      text-align: center;
+      color: var(--white);
+      position: relative;
+      overflow: hidden;
+    }
+    .pro-cta::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        -55deg,
+        transparent,
+        transparent 28px,
+        rgba(255,255,255,0.02) 28px,
+        rgba(255,255,255,0.02) 30px
+      );
+      pointer-events: none;
+    }
+    .pro-cta__title {
+      font-family: 'Playfair Display', serif;
+      font-size: clamp(26px, 4vw, 40px);
+      font-weight: 600;
+      margin-bottom: 16px;
+    }
+    .pro-cta__text {
+      font-size: 16px;
+      opacity: 0.85;
+      line-height: 1.7;
+      max-width: 540px;
+      margin: 0 auto 32px;
+    }
+    .pro-cta__phone {
+      display: block;
+      margin-top: 20px;
+      font-size: 14px;
+      opacity: 0.7;
+    }
+    .pro-cta__phone a {
+      color: var(--gold-light);
+      text-decoration: none;
+    }
+    .pro-cta__phone a:hover {
+      text-decoration: underline;
+    }
+
+    /* ── Responsive ───────────────────────────────────────────── */
+    @media (max-width: 900px) {
+      .pro-avantages {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .pro-pour-qui,
+      .pro-steps {
+        grid-template-columns: 1fr;
+        gap: 24px;
+      }
+      .pro-step:not(:last-child)::after {
+        display: none;
+      }
+    }
+    @media (max-width: 600px) {
+      .pro-avantages {
+        grid-template-columns: 1fr;
+      }
+      .pro-hero {
+        padding: 80px 0 60px;
+      }
+    }
+    @media (max-width: 480px) {
+      .pro-hero {
+        padding: 60px 0 48px;
+      }
+      .pro-hero__subtitle {
+        font-size: 15px;
+      }
+      .pro-hero__actions {
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .pro-hero__actions .btn {
+        width: 100%;
+        justify-content: center;
+        text-align: center;
+      }
+      .pro-avantages {
+        gap: 16px;
+      }
+      .pro-pour-qui .info-card {
+        padding: 24px 20px;
+      }
+      .pro-step__text {
+        max-width: 100%;
+      }
+      .pro-cta {
+        padding: 48px 0;
+      }
+      .pro-cta__text {
+        font-size: 14px;
+      }
+      .pro-cta .btn {
+        width: 100%;
+        justify-content: center;
+        text-align: center;
+      }
+      .content-block {
+        padding: 48px 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="site-header"></div>
+
+  <!-- ============================================================
+    HERO — Espace Professionnel
+  ============================================================ -->
+  <section class="pro-hero">
+    <div class="container">
+      <div class="pro-hero__badge">Espace Professionnel</div>
+      <h1 class="pro-hero__title">Des thés d'exception<br>pour votre établissement</h1>
+      <p class="pro-hero__subtitle">Tarifs préférentiels, service dédié et livraison prioritaire pour la restauration, l'hôtellerie et les entreprises.</p>
+      <div class="pro-hero__actions">
+        <a href="mon-compte.html" class="btn btn--gold">
+          Créer un compte Pro
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        </a>
+        <a href="shop.html" class="btn btn--outline-white">Découvrir nos thés</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+    AVANTAGES — 4 cards
+  ============================================================ -->
+  <div class="content-block">
+    <div class="container">
+      <div class="section-header section-header--center">
+        <div class="tag">Vos Avantages</div>
+        <h2 class="section-title">Pourquoi rejoindre l'Espace Pro ?</h2>
+        <p class="section-subtitle">Un programme conçu pour simplifier votre quotidien et valoriser votre offre de thé.</p>
+      </div>
+      <div class="pro-avantages">
+        <div class="info-card">
+          <div class="info-card__icon">💰</div>
+          <div class="info-card__title">Tarifs Préférentiels</div>
+          <p class="info-card__text">Bénéficiez de prix réduits sur l'ensemble de notre catalogue de plus de 190 variétés.</p>
+        </div>
+        <div class="info-card">
+          <div class="info-card__icon">📦</div>
+          <div class="info-card__title">Livraison Prioritaire</div>
+          <p class="info-card__text">Commandes traitées en priorité avec livraison express en Suisse romande.</p>
+        </div>
+        <div class="info-card">
+          <div class="info-card__icon">👤</div>
+          <div class="info-card__title">Conseiller Dédié</div>
+          <p class="info-card__text">Un interlocuteur unique qui connaît vos besoins et vous accompagne.</p>
+        </div>
+        <div class="info-card">
+          <div class="info-card__icon">📊</div>
+          <div class="info-card__title">Facturation Simplifiée</div>
+          <p class="info-card__text">Factures mensuelles, conditions de paiement adaptées à votre activité.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+    POUR QUI — 3 columns
+  ============================================================ -->
+  <div class="content-block content-block--cream">
+    <div class="container">
+      <div class="section-header section-header--center">
+        <div class="tag">Pour Qui ?</div>
+        <h2 class="section-title">Des solutions adaptées à chaque secteur</h2>
+        <p class="section-subtitle">Quel que soit votre domaine, nous avons une offre thé sur mesure pour vous.</p>
+      </div>
+      <div class="pro-pour-qui">
+        <div class="info-card">
+          <div class="info-card__icon">🍽️</div>
+          <div class="info-card__title">Restauration</div>
+          <p class="info-card__text">Proposez à vos clients une carte de thés d'exception. Du thé vert japonais au rooibos sud-africain.</p>
+        </div>
+        <div class="info-card">
+          <div class="info-card__icon">🏨</div>
+          <div class="info-card__title">Hôtellerie</div>
+          <p class="info-card__text">Offrez à vos hôtes une expérience thé premium. Service en chambre et espaces petit-déjeuner.</p>
+        </div>
+        <div class="info-card">
+          <div class="info-card__icon">🏢</div>
+          <div class="info-card__title">Entreprises</div>
+          <p class="info-card__text">Bien-être au travail. Thés de qualité pour vos espaces pause et événements.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+    COMMENT ÇA MARCHE — 3 steps
+  ============================================================ -->
+  <div class="content-block">
+    <div class="container">
+      <div class="section-header section-header--center">
+        <div class="tag">Comment ça marche</div>
+        <h2 class="section-title">Trois étapes pour commencer</h2>
+      </div>
+      <div class="pro-steps">
+        <div class="pro-step">
+          <div class="pro-step__number">1</div>
+          <div class="pro-step__title">Créez votre compte Pro</div>
+          <p class="pro-step__text">Inscription rapide avec vos informations entreprise et numéro IDE.</p>
+        </div>
+        <div class="pro-step">
+          <div class="pro-step__number">2</div>
+          <div class="pro-step__title">Validation sous 24h</div>
+          <p class="pro-step__text">Notre équipe vérifie votre demande et active vos tarifs préférentiels.</p>
+        </div>
+        <div class="pro-step">
+          <div class="pro-step__number">3</div>
+          <div class="pro-step__title">Commandez</div>
+          <p class="pro-step__text">Accédez aux prix pro sur tout le catalogue et passez commande directement en ligne.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================
+    CTA FINAL
+  ============================================================ -->
+  <section class="pro-cta">
+    <div class="container">
+      <h2 class="pro-cta__title">Prêt à rejoindre Le Cercle ?</h2>
+      <p class="pro-cta__text">Contactez-nous pour discuter de vos besoins ou créez directement votre compte professionnel.</p>
+      <a href="mon-compte.html" class="btn btn--gold">
+        Créer un compte Pro
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+      </a>
+      <span class="pro-cta__phone">Ou appelez-nous : <a href="tel:+41218062828">+41 21 806 28 28</a></span>
+    </div>
+  </section>
+
+  <div id="site-footer"></div>
+
+  <!-- Scripts -->
+  <script src="js/products.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/db/supabase.js"></script>
+  <script src="js/db/catalog-loader.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/components.js"></script>
+  <script src="js/chatbot.js"></script>
+
+</body>
+</html>
