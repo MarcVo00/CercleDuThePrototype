@@ -33,4 +33,4 @@ const SUPABASE_ANON_KEY = 'votre-anon-key';
 
 ## Développé par
 
-[Tung-Son DU](https://github.com/ductu) — développeur web freelance
+[Marc Vo](https://github.com/MarcVo00) — développeur web freelance
